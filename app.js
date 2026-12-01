@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.5";
+const APP_VERSION = "3.8.6";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -1953,12 +1953,12 @@ window.openVehicleModal = async function (id) {
                             </div>
                         </div>
                         <div style="text-align: right; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                            <button class="btn btn-repair-request" style="background: #16a34a; color: white; padding: 0.4rem 0.8rem; font-size: 0.85rem; border: none; border-radius: 0.375rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;" onclick="openRepairRequestModal('${vehicle.id}')" title="Compila e scarica richiesta riparazione Word">
+                            ${isAdmin ? `<button class="btn btn-repair-request" style="background: #16a34a; color: white; padding: 0.4rem 0.8rem; font-size: 0.85rem; border: none; border-radius: 0.375rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;" onclick="openRepairRequestModal('${vehicle.id}')" title="Compila e scarica richiesta riparazione Word">
                                 <i class="fa-solid fa-file-word"></i> Richiesta Riparazione
                             </button>
                             <button class="btn btn-wash-request" style="background: #06b6d4; color: white; padding: 0.4rem 0.8rem; font-size: 0.85rem; border: none; border-radius: 0.375rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;" onclick="openWashModal('${vehicle.id}')" title="Compila e scarica modulo lavaggio Word (stampato)">
                                 <i class="fa-solid fa-shower"></i> Modulo Lavaggio
-                            </button>
+                            </button>` : ''}
                             ${isAdmin ? `<button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="openVehicleForm('${vehicle.id}')"><i class="fa-solid fa-pen"></i> Modifica</button>` : ''}
                         </div>
                     </div>
@@ -4509,6 +4509,7 @@ window.handleWashOptionChange = function (type) {
 };
 
 window.openRepairRequestModal = async function (vehicleId) {
+    if (!isAdmin) return; // v3.8.6: non disponibile in modalità visualizzazione
     try {
         if (!cachedVehicles || !cachedLocations) {
             const [vehicles, locations] = await Promise.all([
@@ -5719,6 +5720,7 @@ window.createWashDocxBlob = async function (data) {
 };
 
 window.openWashModal = async function (vehicleId) {
+    if (!isAdmin) return; // v3.8.6: non disponibile in modalità visualizzazione
     try {
         if (!cachedVehicles) {
             cachedVehicles = await store.getVehicles();

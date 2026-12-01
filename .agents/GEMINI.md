@@ -300,3 +300,7 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - Le manutenzioni mancanti vengono aggiunte una per riga, in ordine di data, con sigla, descrizione, data richiesta (o entrata), officina, data entrata e data uscita. Le righe già presenti non vengono modificate.
     - Prima di scrivere chiede conferma indicando quante righe verranno aggiunte. Un secondo allineamento subito dopo non aggiunge nulla.
     - Resta disattivato l'allineamento automatico all'avvio (punto 34).
+
+36. **Richiesta Riparazione e Modulo Lavaggio solo per Amministratori (v3.8.6)**:
+    - Nella scheda dettagli del veicolo i pulsanti *Richiesta Riparazione* e *Modulo Lavaggio* compaiono solo in modalità amministratore (`isAdmin`), come il pulsante *Modifica*. In modalità visualizzazione non sono presenti.
+    - Anche `openRepairRequestModal` e `openWashModal` escono subito se `isAdmin` è falso.
