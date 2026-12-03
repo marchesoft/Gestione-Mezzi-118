@@ -2630,4 +2630,6 @@ body.is-admin #admin-hint-text {
 #scorta-modal .scorta-item.scorta-dragging { background: #bae6fd; cursor: grabbing; }
 @media (max-width: 600px) {
     #scorta-modal #scorta-sheet { font-size: 8px; }
+    .scorta-dates { order: 3; width: 100%; justify-content: space-between; flex-wrap: nowrap !important; }
+    .scorta-dates input { font-size: 13px !important; width: 125px; }
 }

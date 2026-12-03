@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.9";
+const APP_VERSION = "3.8.10";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -6158,6 +6158,27 @@ window.generateAndDownloadWashDocx = async function () {
         return groups;
     }
 
+    // Data dello stampato: oggi; di venerdì da oggi al lunedì. Modificabile a mano dai campi Dal / Al.
+    function setDefaultDates() {
+        const today = getLocalISODate();
+        const [y, m, d] = today.split('-').map(Number);
+        const date = new Date(y, m - 1, d);
+        let to = '';
+        if (date.getDay() === 5) {
+            date.setDate(date.getDate() + 3);
+            to = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+        document.getElementById('scorta-from').value = today;
+        document.getElementById('scorta-to').value = to;
+    }
+
+    function dateLabel() {
+        const fmt = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(-2)}`; };
+        const from = document.getElementById('scorta-from').value || getLocalISODate();
+        const to = document.getElementById('scorta-to').value;
+        return to && to > from ? `Dal ${fmt(from)} al ${fmt(to)}` : `Del ${fmt(from)}`;
+    }
+
     function itemLabel(key, v) {
         const station = (v.station || '').toString().trim().toUpperCase();
         return (v.sigla || v.plate || '') + (key === 'VICTOR' && LOCALITIES.includes(station) ? ` (${station})` : '');
@@ -6174,10 +6195,9 @@ window.generateAndDownloadWashDocx = async function () {
         const sheet = document.getElementById('scorta-sheet');
         if (!sheet || dragging) return;
         const g = buildGroups();
-        const [y, m, d] = getLocalISODate().split('-');
         sheet.innerHTML = `
             <div class="scorta-title">MEZZI SCORTA <i><u>118</u></i></div>
-            <div class="scorta-sub">Del ${d}/${m}/${y.slice(-2)}</div>
+            <div class="scorta-sub">${dateLabel()}</div>
             <div class="scorta-sub">AMBULANZE FERRARA</div>
             <div class="scorta-small"><u>ORDINE DI ATTIVAZIONE</u></div>
             ${listHtml('FERRARA', g.FERRARA)}
@@ -6246,6 +6266,9 @@ window.generateAndDownloadWashDocx = async function () {
         } catch (err) {
             console.error('Errore lettura ordine scorta:', err);
         }
+        setDefaultDates();
+        ['scorta-from', 'scorta-to'].forEach(id => { document.getElementById(id).onchange = render; });
+        document.getElementById('scorta-whatsapp').style.display = window.isMobileDevice && window.isMobileDevice() ? '' : 'none';
         render();
         modal.classList.remove('hidden');
     };
@@ -6258,5 +6281,78 @@ window.generateAndDownloadWashDocx = async function () {
     window.refreshScortaModal = function () {
         const modal = document.getElementById('scorta-modal');
         if (modal && !modal.classList.contains('hidden')) render();
+    };
+
+    // Disegna lo stampato come immagine PNG (canvas: funziona anche su iPhone)
+    function drawSheet() {
+        const g = buildGroups();
+        const W = 1080, rows = [];
+        const add = (text, size, opt = {}) => rows.push({ text, size, gap: 0, style: 'italic', ...opt });
+        const names = k => g[k].length ? g[k].map(v => itemLabel(k, v)) : ['0'];
+        add('MEZZI SCORTA 118', 92, { style: '', gap: 50 });
+        add(dateLabel(), 62);
+        add('AMBULANZE FERRARA', 62);
+        add('ORDINE DI ATTIVAZIONE', 32, { underline: true, gap: 8 });
+        names('FERRARA').forEach((n, i) => add(n, 56, { gap: i ? 0 : 24 }));
+        LOCALITIES.forEach((l, li) => names(l).forEach((n, i) =>
+            add(i ? '' : l, 54, { right: n, gap: li || i ? 0 : 50 })));
+        add('AUTOMEDICHE FERRARA', 60, { style: '', gap: 50 });
+        names('VICTOR').forEach((n, i) => add(n, 54, { style: '', gap: i ? 0 : 14 }));
+        add('LOGISTICA 118 FE', 40, { gap: 30 });
+        add('Nei giorni feriali da LUN - al VEN dalle 07.00 alle 19.00 al cell 3209229345', 25, { style: '', underline: true, gap: 34 });
+        add('negli altri orari seguire procedura aziendale', 25, { style: '', underline: true });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = Math.ceil(rows.reduce((h, r) => h + r.gap + r.size * 1.2, 60));
+        const c = canvas.getContext('2d');
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, W, canvas.height);
+        c.fillStyle = '#000';
+        c.textBaseline = 'middle';
+        let top = 0;
+        rows.forEach(r => {
+            top += r.gap;
+            const cy = top + r.size * 0.6;
+            c.font = `${r.style} bold ${r.size}px Arial, Helvetica, sans-serif`;
+            if (r.right) {
+                c.textAlign = 'left';
+                c.fillText(r.text, 90, cy);
+                c.textAlign = 'center';
+                c.fillText(r.right, 830, cy, 420);
+            } else {
+                c.textAlign = 'center';
+                c.fillText(r.text, W / 2, cy, W - 60);
+                if (r.underline) {
+                    const w = Math.min(c.measureText(r.text).width, W - 60);
+                    c.fillRect((W - w) / 2, cy + r.size * 0.48, w, 2);
+                }
+            }
+            top += r.size * 1.2;
+        });
+        return canvas;
+    }
+
+    // Solo telefono: pannello Condividi con l'immagine. WhatsApp non permette di preselezionare i gruppi da un sito.
+    window.shareScortaWhatsApp = async function () {
+        const blob = await new Promise(res => drawSheet().toBlob(res, 'image/png'));
+        const file = new File([blob], `mezzi-scorta-${getLocalISODate()}.png`, { type: 'image/png' });
+        try {
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file] });
+                return;
+            }
+        } catch (err) {
+            if (err && err.name === 'AbortError') return; // condivisione annullata
+            console.warn('Condivisione WhatsApp:', err);
+        }
+        // Ripiego: scarica l'immagine, da allegare a mano
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        alert("Condivisione diretta non disponibile: l'immagine è stata scaricata, allegala tu su WhatsApp.");
     };
 })();
