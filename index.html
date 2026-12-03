@@ -25,7 +25,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- App Styles -->
-    <link rel="stylesheet" href="style.css?v=3.8.6">
+    <link rel="stylesheet" href="style.css?v=3.8.7">
 </head>
 
 <body>
@@ -55,7 +55,7 @@
                             <span class="desktop-text">VEICOLI IN GESTIONE 118 DI FERRARA</span>
                             <span class="mobile-text">VEICOLI IN GESTIONE</span>
                             <span id="app-version-display"
-                                style="font-size: 0.8rem; font-weight: 400; opacity: 0.8; margin-left: 0.5rem; vertical-align: middle; text-transform: none;">v 3.8.6</span>
+                                style="font-size: 0.8rem; font-weight: 400; opacity: 0.8; margin-left: 0.5rem; vertical-align: middle; text-transform: none;">v 3.8.7</span>
                         </h3>
                     </div>
                     <div class="action-buttons">
@@ -63,6 +63,10 @@
                         <button class="btn admin-only" id="btn-cambi-mezzi"
                             style="background: #fbbf24; color: #1e293b; font-weight: 700;">
                             <i class="fa-solid fa-exchange-alt"></i> Cambi Mezzi
+                        </button>
+                        <button class="btn admin-only" id="btn-scorta" onclick="openScortaModal()"
+                            style="background: #f97316; color: white; font-weight: 700;">
+                            <i class="fa-solid fa-truck-medical"></i> Ambulanze di scorta
                         </button>
                         <button class="btn admin-only" id="btn-useful-contacts" onclick="openContactsModal()"
                             style="background: #10b981; color: white; font-weight: 700;">
@@ -143,6 +147,20 @@
                     <div class="vehicle-details-container" id="vehicle-details-content">
                         <!-- Details injected via JS -->
                     </div>
+                </div>
+            </div>
+
+            <!-- Ambulanze di scorta -->
+            <div id="scorta-modal" class="modal hidden">
+                <div class="modal-content" style="max-width: 720px; height: auto; max-height: 92vh; display: flex; flex-direction: column;">
+                    <div style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-shrink: 0;">
+                        <h3 style="font-size: 1.1rem; margin: 0;">Ambulanze di scorta</h3>
+                        <div style="display: flex; gap: 0.75rem; align-items: center;">
+                            <button type="button" class="btn btn-primary" onclick="printScorta()"><i class="fa-solid fa-print"></i> Stampa</button>
+                            <span onclick="closeScortaModal()" style="font-size: 1.6rem; cursor: pointer; color: var(--text-secondary);">&times;</span>
+                        </div>
+                    </div>
+                    <div style="overflow-y: auto; min-height: 0;"><div id="scorta-sheet"></div></div>
                 </div>
             </div>
 
@@ -1069,9 +1087,9 @@
 
     <script src="firebase-config.js"></script>
 
-    <script src="store.js?v=3.8.6"></script>
-    <script src="excel_sync.js?v=3.8.6"></script>
-    <script src="app.js?v=3.8.6"></script>
+    <script src="store.js?v=3.8.7"></script>
+    <script src="excel_sync.js?v=3.8.7"></script>
+    <script src="app.js?v=3.8.7"></script>
 </body>
 
 </html>

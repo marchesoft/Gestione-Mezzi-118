@@ -304,3 +304,9 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
 36. **Richiesta Riparazione e Modulo Lavaggio solo per Amministratori (v3.8.6)**:
     - Nella scheda dettagli del veicolo i pulsanti *Richiesta Riparazione* e *Modulo Lavaggio* compaiono solo in modalità amministratore (`isAdmin`), come il pulsante *Modifica*. In modalità visualizzazione non sono presenti.
     - Anche `openRepairRequestModal` e `openWashModal` escono subito se `isAdmin` è falso.
+
+37. **Ambulanze di scorta (v3.8.7)**:
+    - Il pulsante *Ambulanze di scorta* (solo amministratori) apre lo stampato "MEZZI SCORTA 118" con la data di oggi, compilato con i mezzi in stato `available`.
+    - Ambulanze: se la posizione è DELTA, COMACCHIO, COPPARO, CENTO, BONDENO, PORTOMAGGIORE o ARGENTA compaiono nella riga della località; tutte le altre posizioni (es. LOGISTICA, FERRARA, CONA) vanno sotto *Ambulanze Ferrara*. Località senza mezzi: `0`.
+    - Le sigle VICTOR vanno tutte sotto *Automediche*; se sono in una delle località sopra, questa compare tra parentesi.
+    - I mezzi si trascinano in alto o in basso (mouse o dito) solo dentro il proprio gruppo. L'ordine è condiviso in Firestore `settings/scorta_order` (`ids`). *Stampa* produce una pagina A4.

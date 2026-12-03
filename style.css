@@ -2596,3 +2596,37 @@ body.is-admin #admin-hint-text {
 
 
 
+
+
+/* --- Ambulanze di scorta (v3.8.7) --- */
+#scorta-sheet {
+    background: #fff;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: 700;
+    font-style: italic;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    padding: 1.5em;
+    box-sizing: border-box;
+}
+.scorta-title { font-size: 3.6em; font-style: normal; }
+.scorta-sub { font-size: 2.5em; margin-top: 0.1em; }
+.scorta-small { font-size: 1.2em; margin: 0.3em 0 1em; }
+.scorta-plain { font-style: normal; }
+.scorta-list { font-size: 2.2em; }
+.scorta-item { padding: 0.05em 0.4em; border-radius: 6px; }
+.scorta-localities { margin: 1.8em 1.5em; }
+.scorta-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.scorta-row > span { font-size: 2.2em; text-align: left; }
+.scorta-row .scorta-list { min-width: 5em; }
+.scorta-logistica { font-size: 1.6em; margin-top: 0.8em; }
+.scorta-foot { font-size: 1.15em; font-style: normal; margin-top: 1.2em; }
+.scorta-foot b { font-size: 1.25em; }
+#scorta-modal .scorta-item { cursor: grab; touch-action: none; user-select: none; }
+#scorta-modal .scorta-item:hover { background: #e0f2fe; }
+#scorta-modal .scorta-item.scorta-dragging { background: #bae6fd; cursor: grabbing; }
+@media (max-width: 600px) {
+    #scorta-modal #scorta-sheet { font-size: 8px; }
+}

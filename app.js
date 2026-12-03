@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.6";
+const APP_VERSION = "3.8.7";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -451,6 +451,7 @@ async function renderDashboard(forceRefresh = false) {
         }
 
         updateStats(cachedVehicles);
+        if (window.refreshScortaModal) window.refreshScortaModal();
 
         // Preserve active filter
         if (currentFilter === 'all') {
@@ -6129,3 +6130,154 @@ window.generateAndDownloadWashDocx = async function () {
         alert("Errore nella generazione dello stampato Word: " + (err.message || err));
     }
 };
+
+
+// --- Ambulanze di scorta (v3.8.7) ---
+// Stampato "MEZZI SCORTA 118" compilato con i mezzi in stato Disponibile.
+// L'ordine scelto col mouse è condiviso tra i dispositivi: Firestore settings/scorta_order { ids: [...] }.
+(function () {
+    const LOCALITIES = ['DELTA', 'COMACCHIO', 'COPPARO', 'CENTO', 'BONDENO', 'PORTOMAGGIORE', 'ARGENTA'];
+    const esc = s => (s || '').toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const orderDoc = () => window.store.db.collection('settings').doc('scorta_order');
+    let order = [];
+    let dragging = null;
+    let savePromise = Promise.resolve();
+
+    function buildGroups() {
+        const groups = { FERRARA: [], VICTOR: [] };
+        LOCALITIES.forEach(l => { groups[l] = []; });
+        const available = sortVehiclesBySigla((cachedVehicles || []).filter(v => v.status === 'available'));
+        const pos = v => { const i = order.indexOf(v.id); return i === -1 ? Infinity : i; };
+        available.sort((a, b) => { const x = pos(a), y = pos(b); return x === y ? 0 : x - y; });
+        available.forEach(v => {
+            const station = (v.station || '').toString().trim().toUpperCase();
+            if (/^VICTOR/i.test((v.sigla || '').trim())) groups.VICTOR.push(v);
+            else if (LOCALITIES.includes(station)) groups[station].push(v);
+            else groups.FERRARA.push(v);
+        });
+        return groups;
+    }
+
+    function listHtml(key, vehicles) {
+        const items = vehicles.map(v => {
+            const station = (v.station || '').toString().trim().toUpperCase();
+            const suffix = key === 'VICTOR' && LOCALITIES.includes(station) ? ` (${station})` : '';
+            return `<div class="scorta-item" data-id="${esc(v.id)}" title="Trascina per cambiare l'ordine">${esc(v.sigla || v.plate)}${esc(suffix)}</div>`;
+        }).join('');
+        return `<div class="scorta-list" data-group="${key}">${items || '<div class="scorta-zero">0</div>'}</div>`;
+    }
+
+    function render() {
+        const sheet = document.getElementById('scorta-sheet');
+        if (!sheet || dragging) return;
+        const g = buildGroups();
+        const [y, m, d] = getLocalISODate().split('-');
+        sheet.innerHTML = `
+            <div class="scorta-title">MEZZI SCORTA <i><u>118</u></i></div>
+            <div class="scorta-sub">Del ${d}/${m}/${y.slice(-2)}</div>
+            <div class="scorta-sub">AMBULANZE FERRARA</div>
+            <div class="scorta-small"><u>ORDINE DI ATTIVAZIONE</u></div>
+            ${listHtml('FERRARA', g.FERRARA)}
+            <div class="scorta-localities">${LOCALITIES.map(l => `<div class="scorta-row"><span>${l}</span>${listHtml(l, g[l])}</div>`).join('')}</div>
+            <div class="scorta-sub scorta-plain">AUTOMEDICHE FERRARA</div>
+            <div class="scorta-plain">${listHtml('VICTOR', g.VICTOR)}</div>
+            <div class="scorta-logistica">LOGISTICA 118 FE</div>
+            <div class="scorta-foot"><u>Nei giorni feriali da LUN - al VEN dalle 07.00 alle 19.00 al cell <b>3209229345</b><br>negli altri orari seguire procedura aziendale</u></div>`;
+    }
+
+    async function saveOrder() {
+        const ids = Array.from(document.querySelectorAll('#scorta-sheet .scorta-item')).map(el => el.dataset.id);
+        // Conserva in coda la posizione dei mezzi oggi non disponibili
+        order = ids.concat(order.filter(id => !ids.includes(id)));
+        const toSave = order.slice();
+        savePromise = savePromise.then(() => orderDoc().set({ ids: toSave })).catch(err => {
+            console.error('Errore salvataggio ordine scorta:', err);
+            alert("L'ordine NON è stato salvato: " + err.message);
+        });
+        return savePromise;
+    }
+
+    function onPointerDown(e) {
+        const item = e.target.closest('.scorta-item');
+        if (!item || !isAdmin || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const list = item.parentElement;
+        if (list.querySelectorAll('.scorta-item').length < 2) return;
+        e.preventDefault();
+        const before = Array.from(list.children).map(x => x.dataset.id).join();
+        dragging = item;
+        item.classList.add('scorta-dragging');
+
+        // Il mezzo si sposta solo all'interno del proprio gruppo
+        const move = ev => {
+            const next = Array.from(list.children).find(el => {
+                if (el === item) return false;
+                const r = el.getBoundingClientRect();
+                return ev.clientY < r.top + r.height / 2;
+            }) || null;
+            if (next !== item.nextElementSibling) list.insertBefore(item, next);
+        };
+        const end = () => {
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', end);
+            document.removeEventListener('pointercancel', end);
+            item.classList.remove('scorta-dragging');
+            dragging = null;
+            if (Array.from(list.children).map(x => x.dataset.id).join() !== before) saveOrder();
+        };
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', end);
+        document.addEventListener('pointercancel', end);
+    }
+
+    window.openScortaModal = async function () {
+        if (!isAdmin) return;
+        const modal = document.getElementById('scorta-modal');
+        modal.onpointerdown = onPointerDown;
+        modal.onclick = e => { if (e.target === modal) closeScortaModal(); };
+        try {
+            await savePromise;
+            const snap = await orderDoc().get();
+            const ids = snap.exists ? snap.data().ids : [];
+            order = Array.isArray(ids) ? ids : [];
+            if (!cachedVehicles) await renderDashboard(true);
+        } catch (err) {
+            console.error('Errore lettura ordine scorta:', err);
+        }
+        render();
+        modal.classList.remove('hidden');
+    };
+
+    window.closeScortaModal = function () {
+        document.getElementById('scorta-modal').classList.add('hidden');
+    };
+
+    // Richiamata quando cambiano i dati dei mezzi
+    window.refreshScortaModal = function () {
+        const modal = document.getElementById('scorta-modal');
+        if (modal && !modal.classList.contains('hidden')) render();
+    };
+
+    window.printScorta = function () {
+        render();
+        const css = Array.from(document.styleSheets)
+            .filter(s => (s.href || '').includes('style.css'))
+            .flatMap(s => Array.from(s.cssRules)).map(r => r.cssText).filter(t => t.includes('scorta-')).join('\n');
+        const old = document.getElementById('scorta-print-frame');
+        if (old) old.remove();
+        const frame = document.createElement('iframe');
+        frame.id = 'scorta-print-frame';
+        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:190mm;height:277mm;border:0;';
+        document.body.appendChild(frame);
+        const doc = frame.contentDocument;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Mezzi scorta 118</title><style>${css}
+            @page { size: A4 portrait; margin: 10mm; }
+            body { margin: 0; } #scorta-sheet { width: 190mm; font-size: 16px; padding: 0; box-shadow: none; }
+            </style></head><body><div id="scorta-sheet">${document.getElementById('scorta-sheet').innerHTML}</div></body></html>`);
+        doc.close();
+        // Con molti mezzi riduce il carattere per restare in una pagina A4
+        const sheet = doc.getElementById('scorta-sheet');
+        for (let px = 16; px > 7 && sheet.scrollHeight > 1030; px -= 0.5) sheet.style.fontSize = px + 'px';
+        setTimeout(() => { frame.contentWindow.focus(); frame.contentWindow.print(); }, 150);
+    };
+})();
