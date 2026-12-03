@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.7";
+const APP_VERSION = "3.8.8";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -6158,11 +6158,14 @@ window.generateAndDownloadWashDocx = async function () {
         return groups;
     }
 
+    function itemLabel(key, v) {
+        const station = (v.station || '').toString().trim().toUpperCase();
+        return (v.sigla || v.plate || '') + (key === 'VICTOR' && LOCALITIES.includes(station) ? ` (${station})` : '');
+    }
+
     function listHtml(key, vehicles) {
         const items = vehicles.map(v => {
-            const station = (v.station || '').toString().trim().toUpperCase();
-            const suffix = key === 'VICTOR' && LOCALITIES.includes(station) ? ` (${station})` : '';
-            return `<div class="scorta-item" data-id="${esc(v.id)}" title="Trascina per cambiare l'ordine">${esc(v.sigla || v.plate)}${esc(suffix)}</div>`;
+            return `<div class="scorta-item" data-id="${esc(v.id)}" title="Trascina per cambiare l'ordine">${esc(itemLabel(key, v))}</div>`;
         }).join('');
         return `<div class="scorta-list" data-group="${key}">${items || '<div class="scorta-zero">0</div>'}</div>`;
     }
@@ -6257,27 +6260,86 @@ window.generateAndDownloadWashDocx = async function () {
         if (modal && !modal.classList.contains('hidden')) render();
     };
 
-    window.printScorta = function () {
-        render();
-        const css = Array.from(document.styleSheets)
-            .filter(s => (s.href || '').includes('style.css'))
-            .flatMap(s => Array.from(s.cssRules)).map(r => r.cssText).filter(t => t.includes('scorta-')).join('\n');
-        const old = document.getElementById('scorta-print-frame');
-        if (old) old.remove();
-        const frame = document.createElement('iframe');
-        frame.id = 'scorta-print-frame';
-        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:190mm;height:277mm;border:0;';
-        document.body.appendChild(frame);
-        const doc = frame.contentDocument;
-        doc.open();
-        doc.write(`<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Mezzi scorta 118</title><style>${css}
-            @page { size: A4 portrait; margin: 10mm; }
-            body { margin: 0; } #scorta-sheet { width: 190mm; font-size: 16px; padding: 0; box-shadow: none; }
-            </style></head><body><div id="scorta-sheet">${document.getElementById('scorta-sheet').innerHTML}</div></body></html>`);
-        doc.close();
-        // Con molti mezzi riduce il carattere per restare in una pagina A4
-        const sheet = doc.getElementById('scorta-sheet');
-        for (let px = 16; px > 7 && sheet.scrollHeight > 1030; px -= 0.5) sheet.style.fontSize = px + 'px';
-        setTimeout(() => { frame.contentWindow.focus(); frame.contentWindow.print(); }, 150);
+    // Disegna lo stampato come immagine PNG (canvas: funziona anche su iPhone)
+    function drawSheet() {
+        const g = buildGroups();
+        const [y, m, d] = getLocalISODate().split('-');
+        const W = 1080, rows = [];
+        const add = (text, size, opt = {}) => rows.push({ text, size, gap: 0, style: 'italic', ...opt });
+        const names = k => g[k].length ? g[k].map(v => itemLabel(k, v)) : ['0'];
+        add('MEZZI SCORTA 118', 92, { style: '', gap: 50 });
+        add(`Del ${d}/${m}/${y.slice(-2)}`, 62);
+        add('AMBULANZE FERRARA', 62);
+        add('ORDINE DI ATTIVAZIONE', 32, { underline: true, gap: 8 });
+        names('FERRARA').forEach((n, i) => add(n, 56, { gap: i ? 0 : 24 }));
+        LOCALITIES.forEach((l, li) => names(l).forEach((n, i) =>
+            add(i ? '' : l, 54, { right: n, gap: li || i ? 0 : 50 })));
+        add('AUTOMEDICHE FERRARA', 60, { style: '', gap: 50 });
+        names('VICTOR').forEach((n, i) => add(n, 54, { style: '', gap: i ? 0 : 14 }));
+        add('LOGISTICA 118 FE', 40, { gap: 30 });
+        add('Nei giorni feriali da LUN - al VEN dalle 07.00 alle 19.00 al cell 3209229345', 25, { style: '', underline: true, gap: 34 });
+        add('negli altri orari seguire procedura aziendale', 25, { style: '', underline: true });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = Math.ceil(rows.reduce((h, r) => h + r.gap + r.size * 1.2, 60));
+        const c = canvas.getContext('2d');
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, W, canvas.height);
+        c.fillStyle = '#000';
+        c.textBaseline = 'middle';
+        let top = 0;
+        rows.forEach(r => {
+            top += r.gap;
+            const cy = top + r.size * 0.6;
+            c.font = `${r.style} bold ${r.size}px Arial, Helvetica, sans-serif`;
+            if (r.right) {
+                c.textAlign = 'left';
+                c.fillText(r.text, 90, cy);
+                c.textAlign = 'center';
+                c.fillText(r.right, 830, cy, 420);
+            } else {
+                c.textAlign = 'center';
+                c.fillText(r.text, W / 2, cy, W - 60);
+                if (r.underline) {
+                    const w = Math.min(c.measureText(r.text).width, W - 60);
+                    c.fillRect((W - w) / 2, cy + r.size * 0.48, w, 2);
+                }
+            }
+            top += r.size * 1.2;
+        });
+        return canvas;
+    }
+
+    // Telefono: pannello Condividi con l'immagine. PC: immagine negli appunti e apertura di WhatsApp Web.
+    // WhatsApp non permette di preselezionare i gruppi da un sito.
+    window.shareScortaWhatsApp = async function () {
+        const name = `mezzi-scorta-${getLocalISODate()}.png`;
+        const blobPromise = new Promise((res, rej) => drawSheet().toBlob(b => b ? res(b) : rej(new Error('immagine non creata')), 'image/png'));
+        try {
+            if (window.isMobileDevice && window.isMobileDevice()) {
+                const file = new File([await blobPromise], name, { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file] });
+                    return;
+                }
+            } else if (navigator.clipboard && window.ClipboardItem) {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+                alert('Immagine copiata.\n\nOra si apre WhatsApp: scegli il gruppo, premi Ctrl+V e invia.');
+                window.open('https://web.whatsapp.com/', 'gm118-whatsapp');
+                return;
+            }
+        } catch (err) {
+            if (err && err.name === 'AbortError') return; // condivisione annullata
+            console.warn('Condivisione WhatsApp:', err);
+        }
+        // Ripiego: scarica l'immagine, da allegare a mano
+        const url = URL.createObjectURL(await blobPromise);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        alert("Condivisione diretta non disponibile: l'immagine è stata scaricata, allegala tu su WhatsApp.");
     };
 })();
