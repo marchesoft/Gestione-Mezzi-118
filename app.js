@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.8";
+const APP_VERSION = "3.8.9";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -6258,88 +6258,5 @@ window.generateAndDownloadWashDocx = async function () {
     window.refreshScortaModal = function () {
         const modal = document.getElementById('scorta-modal');
         if (modal && !modal.classList.contains('hidden')) render();
-    };
-
-    // Disegna lo stampato come immagine PNG (canvas: funziona anche su iPhone)
-    function drawSheet() {
-        const g = buildGroups();
-        const [y, m, d] = getLocalISODate().split('-');
-        const W = 1080, rows = [];
-        const add = (text, size, opt = {}) => rows.push({ text, size, gap: 0, style: 'italic', ...opt });
-        const names = k => g[k].length ? g[k].map(v => itemLabel(k, v)) : ['0'];
-        add('MEZZI SCORTA 118', 92, { style: '', gap: 50 });
-        add(`Del ${d}/${m}/${y.slice(-2)}`, 62);
-        add('AMBULANZE FERRARA', 62);
-        add('ORDINE DI ATTIVAZIONE', 32, { underline: true, gap: 8 });
-        names('FERRARA').forEach((n, i) => add(n, 56, { gap: i ? 0 : 24 }));
-        LOCALITIES.forEach((l, li) => names(l).forEach((n, i) =>
-            add(i ? '' : l, 54, { right: n, gap: li || i ? 0 : 50 })));
-        add('AUTOMEDICHE FERRARA', 60, { style: '', gap: 50 });
-        names('VICTOR').forEach((n, i) => add(n, 54, { style: '', gap: i ? 0 : 14 }));
-        add('LOGISTICA 118 FE', 40, { gap: 30 });
-        add('Nei giorni feriali da LUN - al VEN dalle 07.00 alle 19.00 al cell 3209229345', 25, { style: '', underline: true, gap: 34 });
-        add('negli altri orari seguire procedura aziendale', 25, { style: '', underline: true });
-
-        const canvas = document.createElement('canvas');
-        canvas.width = W;
-        canvas.height = Math.ceil(rows.reduce((h, r) => h + r.gap + r.size * 1.2, 60));
-        const c = canvas.getContext('2d');
-        c.fillStyle = '#fff';
-        c.fillRect(0, 0, W, canvas.height);
-        c.fillStyle = '#000';
-        c.textBaseline = 'middle';
-        let top = 0;
-        rows.forEach(r => {
-            top += r.gap;
-            const cy = top + r.size * 0.6;
-            c.font = `${r.style} bold ${r.size}px Arial, Helvetica, sans-serif`;
-            if (r.right) {
-                c.textAlign = 'left';
-                c.fillText(r.text, 90, cy);
-                c.textAlign = 'center';
-                c.fillText(r.right, 830, cy, 420);
-            } else {
-                c.textAlign = 'center';
-                c.fillText(r.text, W / 2, cy, W - 60);
-                if (r.underline) {
-                    const w = Math.min(c.measureText(r.text).width, W - 60);
-                    c.fillRect((W - w) / 2, cy + r.size * 0.48, w, 2);
-                }
-            }
-            top += r.size * 1.2;
-        });
-        return canvas;
-    }
-
-    // Telefono: pannello Condividi con l'immagine. PC: immagine negli appunti e apertura di WhatsApp Web.
-    // WhatsApp non permette di preselezionare i gruppi da un sito.
-    window.shareScortaWhatsApp = async function () {
-        const name = `mezzi-scorta-${getLocalISODate()}.png`;
-        const blobPromise = new Promise((res, rej) => drawSheet().toBlob(b => b ? res(b) : rej(new Error('immagine non creata')), 'image/png'));
-        try {
-            if (window.isMobileDevice && window.isMobileDevice()) {
-                const file = new File([await blobPromise], name, { type: 'image/png' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    await navigator.share({ files: [file] });
-                    return;
-                }
-            } else if (navigator.clipboard && window.ClipboardItem) {
-                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
-                alert('Immagine copiata.\n\nOra si apre WhatsApp: scegli il gruppo, premi Ctrl+V e invia.');
-                window.open('https://web.whatsapp.com/', 'gm118-whatsapp');
-                return;
-            }
-        } catch (err) {
-            if (err && err.name === 'AbortError') return; // condivisione annullata
-            console.warn('Condivisione WhatsApp:', err);
-        }
-        // Ripiego: scarica l'immagine, da allegare a mano
-        const url = URL.createObjectURL(await blobPromise);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
-        alert("Condivisione diretta non disponibile: l'immagine è stata scaricata, allegala tu su WhatsApp.");
     };
 })();

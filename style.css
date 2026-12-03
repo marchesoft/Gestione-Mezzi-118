@@ -2624,6 +2624,7 @@ body.is-admin #admin-hint-text {
 .scorta-logistica { font-size: 1.6em; margin-top: 0.8em; }
 .scorta-foot { font-size: 1.15em; font-style: normal; margin-top: 1.2em; }
 .scorta-foot b { font-size: 1.25em; }
+#scorta-modal { background: #0f172a; } /* opaco: nasconde le card sottostanti */
 #scorta-modal .scorta-item { cursor: grab; touch-action: none; user-select: none; }
 #scorta-modal .scorta-item:hover { background: #e0f2fe; }
 #scorta-modal .scorta-item.scorta-dragging { background: #bae6fd; cursor: grabbing; }
