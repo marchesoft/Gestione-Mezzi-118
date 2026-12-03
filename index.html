@@ -25,7 +25,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- App Styles -->
-    <link rel="stylesheet" href="style.css?v=3.8.10">
+    <link rel="stylesheet" href="style.css?v=3.8.11">
 </head>
 
 <body>
@@ -55,7 +55,7 @@
                             <span class="desktop-text">VEICOLI IN GESTIONE 118 DI FERRARA</span>
                             <span class="mobile-text">VEICOLI IN GESTIONE</span>
                             <span id="app-version-display"
-                                style="font-size: 0.8rem; font-weight: 400; opacity: 0.8; margin-left: 0.5rem; vertical-align: middle; text-transform: none;">v 3.8.10</span>
+                                style="font-size: 0.8rem; font-weight: 400; opacity: 0.8; margin-left: 0.5rem; vertical-align: middle; text-transform: none;">v 3.8.11</span>
                         </h3>
                     </div>
                     <div class="action-buttons">
@@ -157,7 +157,7 @@
                         <h3 style="font-size: 1.1rem; margin: 0;">Ambulanze di scorta</h3>
                         <div class="scorta-dates" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.85rem; font-weight: 600;">
                             <label>Dal <input type="date" id="scorta-from" style="padding: 0.3rem; border: 1px solid var(--border-color); border-radius: 0.375rem;"></label>
-                            <label>Al <input type="date" id="scorta-to" title="Lascia vuoto per un solo giorno" style="padding: 0.3rem; border: 1px solid var(--border-color); border-radius: 0.375rem;"></label>
+                            <span style="display: flex; align-items: center; gap: 0.25rem; white-space: nowrap;"><label>Al <input type="date" id="scorta-to" title="Lascia vuoto per un solo giorno" style="padding: 0.3rem; border: 1px solid var(--border-color); border-radius: 0.375rem;"></label><button type="button" id="scorta-to-clear" onclick="clearScortaTo()" title="Cancella la data Al" aria-label="Cancella la data Al" style="visibility: hidden; width: 32px; height: 32px; flex-shrink: 0; border: none; border-radius: 50%; background: #fee2e2; color: #b91c1c; font-size: 1rem; cursor: pointer;"><i class="fa-solid fa-trash-can"></i></button></span>
                         </div>
                         <div style="display: flex; gap: 0.75rem; align-items: center;">
                             <button type="button" id="scorta-whatsapp" class="btn" style="display: none; background: #25d366; color: white; font-weight: 700;" onclick="shareScortaWhatsApp()"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
@@ -1091,9 +1091,9 @@
 
     <script src="firebase-config.js"></script>
 
-    <script src="store.js?v=3.8.10"></script>
-    <script src="excel_sync.js?v=3.8.10"></script>
-    <script src="app.js?v=3.8.10"></script>
+    <script src="store.js?v=3.8.11"></script>
+    <script src="excel_sync.js?v=3.8.11"></script>
+    <script src="app.js?v=3.8.11"></script>
 </body>
 
 </html>

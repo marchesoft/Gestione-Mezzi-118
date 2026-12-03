@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.10";
+const APP_VERSION = "3.8.11";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -6172,6 +6172,11 @@ window.generateAndDownloadWashDocx = async function () {
         document.getElementById('scorta-to').value = to;
     }
 
+    window.clearScortaTo = function () {
+        document.getElementById('scorta-to').value = '';
+        render();
+    };
+
     function dateLabel() {
         const fmt = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(-2)}`; };
         const from = document.getElementById('scorta-from').value || getLocalISODate();
@@ -6194,6 +6199,7 @@ window.generateAndDownloadWashDocx = async function () {
     function render() {
         const sheet = document.getElementById('scorta-sheet');
         if (!sheet || dragging) return;
+        document.getElementById('scorta-to-clear').style.visibility = document.getElementById('scorta-to').value ? 'visible' : 'hidden';
         const g = buildGroups();
         sheet.innerHTML = `
             <div class="scorta-title">MEZZI SCORTA <i><u>118</u></i></div>
