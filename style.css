@@ -401,7 +401,7 @@ input[type="date"] {
 .appointment-dot {
     position: absolute;
     top: 50%;
-    right: 1.2rem;
+    right: 0.35rem;
     transform: translateY(-50%);
     width: 28px;
     height: 28px;
@@ -432,6 +432,33 @@ input[type="date"] {
         transform: translateY(-50%) scale(1);
         filter: drop-shadow(0 0 8px #ffff00);
     }
+}
+
+/* Ingranaggio: intervento senza data di uscita (v3.8.13) */
+.missing-exit-dot {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 1.35rem;
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.8));
+    z-index: 5;
+}
+.missing-exit-dot i {
+    animation: missing-exit-spin 2.5s linear infinite;
+}
+@keyframes missing-exit-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+.missing-exit-dot.with-appointment {
+    right: 2.4rem;
 }
 
 /* Appointment Alert Overlay */
@@ -1793,6 +1820,27 @@ body.is-admin #admin-hint-text {
     .status-full-bar {
         font-size: 1.1rem !important;
         padding: 1.1rem 0.1rem !important;
+    }
+
+    /* Icone appuntamento / ingranaggio piccole nell'angolo in alto, sopra il testo (v3.8.14) */
+    .appointment-dot,
+    .missing-exit-dot {
+        top: 0.1rem;
+        right: 0.15rem;
+        transform: none;
+        width: 18px;
+        height: 18px;
+        font-size: 0.85rem;
+    }
+    .appointment-dot {
+        animation: pulse-yellow-icon-mobile 1.5s infinite;
+    }
+    .missing-exit-dot.with-appointment {
+        right: 1.3rem;
+    }
+    @keyframes pulse-yellow-icon-mobile {
+        0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px #ffff00); }
+        50% { transform: scale(1.25); filter: drop-shadow(0 0 10px #ffff00); opacity: 0.8; }
     }
 
     .location-select-container .location-select,

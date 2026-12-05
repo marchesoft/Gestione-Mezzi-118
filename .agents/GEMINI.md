@@ -315,3 +315,8 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - `calculateStayDays(dateIn, dateOut, vehicleStatus)` riceve lo stato del mezzo. Se manca la data di uscita ma il mezzo non è più `maintenance` (es. tornato in servizio senza registrare l'uscita), il ricovero non è "in corso": vale 1 giorno, non continua a contare e non mostra la rotellina (`missingExit: true`; nel CSV dettaglio lo stato è "Uscita non registrata").
     - Se il mezzo è `maintenance` o lo stato non è noto (`unknown`), il conteggio continua fino a oggi come prima.
     - Per avere i giorni corretti bisogna inserire la data di uscita nell'intervento.
+39. **Ingranaggio sulla card: intervento senza data di uscita (v3.8.13)**:
+    - Se il mezzo ha almeno un intervento (`maintenanceHistory`) con data di entrata (`date`) ma senza data di uscita (`date_out`), nella barra di stato della card compare un ingranaggio bianco (`.missing-exit-dot`), qualunque sia lo stato del mezzo. Il tooltip indica l'officina.
+    - Se c'è anche l'appuntamento (icona gialla), l'ingranaggio si sposta a sinistra (`.with-appointment`), così le due icone stanno affiancate.
+    - Serve a vedere subito quali interventi non sono ancora chiusi; sparisce quando si inserisce la data di uscita.
+    - **v3.8.14**: l'ingranaggio gira (`missing-exit-spin`, 2,5 s). Le icone appuntamento e ingranaggio stanno al bordo destro della barra (right 0.35rem; ingranaggio a 2.4rem se c'è l'appuntamento), così non coprono il testo dello stato. Su schermi ≤768px sono più piccole, nell'angolo in alto a destra sopra il testo (`pulse-yellow-icon-mobile` per il calendario).

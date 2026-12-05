@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.12";
+const APP_VERSION = "3.8.14";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -611,6 +611,12 @@ async function renderVehicleGrid(vehicles) {
             `;
         }
 
+        // Ingranaggio (v3.8.13): almeno un intervento con data di entrata ma senza data di uscita
+        const openStays = (vehicle.maintenanceHistory || []).filter(i => i.date && !i.date_out);
+        const missingExitHtml = openStays.length > 0
+            ? `<div class="missing-exit-dot${vehicle.appointment_date ? ' with-appointment' : ''}" title="Intervento senza data di uscita${openStays[0].workshop ? ' (' + String(openStays[0].workshop).replace(/[&<>"']/g, '') + ')' : ''}"><i class="fa-solid fa-gear"></i></div>`
+            : '';
+
         let statusHtml = `
             <div style="position: relative; width: 100%;">
                 ${leftDotsHtml}
@@ -628,6 +634,7 @@ async function renderVehicleGrid(vehicles) {
                     </div>
                 `}
                 ${vehicle.appointment_date ? '<div class="appointment-dot" title="Appuntamento Fissato"><i class="fa-solid fa-calendar-day"></i></div>' : ''}
+                ${missingExitHtml}
             </div>
         `;
 
