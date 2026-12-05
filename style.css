@@ -469,7 +469,7 @@ input[type="date"] {
     filter: none;
 }
 .missing-exit-dot i {
-    animation: missing-exit-spin 2.5s linear infinite;
+    animation: missing-exit-spin 5s linear infinite;
 }
 @keyframes missing-exit-spin {
     from { transform: rotate(0deg); }
