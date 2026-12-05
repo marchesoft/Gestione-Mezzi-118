@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.20";
+const APP_VERSION = "3.8.23";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -204,6 +204,24 @@ window.calculateStayDays = function (dateInStr, dateOutStr, vehicleStatus) {
         return { days, isOngoing: true };
     }
 };
+
+// Icona officina (v3.8.23): ingranaggio a 14 denti pieno bianco, senza cerchi centrali; il numero dei giorni sta al centro.
+// Disegnata in SVG (sfondo trasparente): contorno scuro sotto, riempimento bianco sopra.
+window.WORKSHOP_ICON_SVG = (function () {
+    const n = 14, cx = 50, cy = 50, rBase = 33, rTip = 47;
+    const pt = (r, a) => `${(cx + r * Math.sin(a)).toFixed(2)},${(cy - r * Math.cos(a)).toFixed(2)}`;
+    let teeth = '';
+    for (let i = 0; i < n; i++) {
+        const a = (i * 2 * Math.PI) / n;
+        const wb = 0.15, wt = 0.09; // mezza larghezza del dente alla base e in cima (radianti)
+        teeth += `<polygon points="${pt(rBase, a - wb)} ${pt(rTip, a - wt)} ${pt(rTip, a + wt)} ${pt(rBase, a + wb)}"/>`;
+    }
+    const shapes = `<circle cx="${cx}" cy="${cy}" r="${rBase + 2}"/>${teeth}`;
+    return `<svg class="workshop-icon" viewBox="-2 -2 104 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g fill="#111827" stroke="#111827" stroke-width="6" stroke-linejoin="round">${shapes}</g>
+        <g fill="#ffffff">${shapes}</g>
+    </svg>`;
+})();
 
 // Helper for robust alpha-numerical sorting by sigla
 function sortVehiclesBySigla(vehicles) {
@@ -616,7 +634,7 @@ async function renderVehicleGrid(vehicles) {
         // Giorni (v3.8.15): dalla data di entrata più vecchia ancora aperta fino a oggi
         const openDays = openStays.reduce((max, i) => Math.max(max, window.calculateStayDays(i.date, null).days), 0);
         const missingExitHtml = openStays.length > 0
-            ? `<div class="missing-exit-dot${vehicle.appointment_date ? ' with-appointment' : ''}" title="Intervento senza data di uscita${openStays[0].workshop ? ' (' + String(openStays[0].workshop).replace(/[&<>"']/g, '') + ')' : ''}: ${openDays} ${openDays === 1 ? 'giorno' : 'giorni'}"><i class="fa-solid fa-gear"></i><span class="missing-exit-days">${openDays}</span></div>`
+            ? `<div class="missing-exit-dot${vehicle.appointment_date ? ' with-appointment' : ''}" title="Intervento senza data di uscita${openStays[0].workshop ? ' (' + String(openStays[0].workshop).replace(/[&<>"']/g, '') + ')' : ''}: ${openDays} ${openDays === 1 ? 'giorno' : 'giorni'}">${window.WORKSHOP_ICON_SVG}<span class="missing-exit-days">${openDays}</span></div>`
             : '';
 
         let statusHtml = `
