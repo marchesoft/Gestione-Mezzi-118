@@ -321,3 +321,6 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - Serve a vedere subito quali interventi non sono ancora chiusi; sparisce quando si inserisce la data di uscita.
     - **v3.8.14**: l'ingranaggio gira (`missing-exit-spin`, 5 s dalla v3.8.16). Le icone appuntamento e ingranaggio stanno al bordo destro della barra (right 0.35rem; ingranaggio a 2.4rem se c'è l'appuntamento), così non coprono il testo dello stato. Su schermi ≤768px sono più piccole, nell'angolo in alto a destra sopra il testo (`pulse-yellow-icon-mobile` per il calendario).
     - **v3.8.15**: dentro l'ingranaggio c'è il numero di giorni (`.missing-exit-days`) dalla data di entrata più vecchia ancora aperta fino a oggi (`calculateStayDays(date, null)`). Il numero sta fermo su un cerchio bianco che copre il foro centrale; gira solo l'icona. Il tooltip riporta officina e giorni.
+40. **Colonna Giorni nello Storico Manutenzione del mezzo (v3.8.17)**:
+    - Nella tabella *Storico Manutenzione* del modale del mezzo, dopo *Data Uscita*, la colonna *Giorni* usa `calculateStayDays(date, date_out)`: entrata e uscita nello stesso giorno = 1.
+    - Senza data di uscita conta fino a oggi, in arancione con ingranaggio rotante (5 s). Senza data di entrata mostra `-`.

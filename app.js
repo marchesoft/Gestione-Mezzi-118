@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.16";
+const APP_VERSION = "3.8.17";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -2217,6 +2217,7 @@ window.openVehicleModal = async function (id) {
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Richiesta</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Entrata</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Uscita</th>
+                                <th style="text-align: center; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Giorni</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Officina</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">KM</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Descrizione</th>
@@ -2228,11 +2229,14 @@ window.openVehicleModal = async function (id) {
                                 const linkedReq = (vehicle.repair_requests && Array.isArray(vehicle.repair_requests))
                                     ? vehicle.repair_requests.find(r => (record.repair_request_id && r.id === record.repair_request_id) || (r.date === record.request_date && r.description === record.description))
                                     : null;
+                                // Giorni intervento (v3.8.17): da entrata a uscita, oppure fino a oggi se manca l'uscita
+                                const stay = window.calculateStayDays(record.date, record.date_out);
                                 return `
                                 <tr style="border-bottom: 1px solid var(--border-color);">
                                     <td style="padding: 1rem; font-weight: 500;">${record.request_date ? formatDate(record.request_date) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.date ? formatDate(record.date) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.date_out ? formatDate(record.date_out) : '-'}</td>
+                                    <td style="padding: 1rem; text-align: center; white-space: nowrap; font-weight: 700; ${stay.isOngoing ? 'color: #ea580c;' : ''}">${record.date ? (stay.days + (stay.isOngoing ? ' <i class="fa-solid fa-gear fa-spin" style="animation-duration: 5s;" title="Senza data di uscita: conteggio fino a oggi"></i>' : '')) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.workshop || '-'}</td>
                                     <td style="padding: 1rem; font-weight: 600; color: var(--primary-color);">${record.km ? parseInt(record.km).toLocaleString() + ' km' : '-'}</td>
                                     <td style="padding: 1rem;">${record.description}</td>
