@@ -440,8 +440,8 @@ input[type="date"] {
     top: 50%;
     right: 0.35rem;
     transform: translateY(-50%);
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1851,8 +1851,8 @@ body.is-admin #admin-hint-text {
         right: 1.4rem;
     }
     .missing-exit-dot {
-        width: 24px;
-        height: 24px;
+        width: 21px;
+        height: 21px;
     }
     .missing-exit-days {
         font-size: 0.48rem;
