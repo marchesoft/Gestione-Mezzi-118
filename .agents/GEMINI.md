@@ -311,3 +311,7 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - Le sigle VICTOR vanno tutte sotto *Automediche*; se sono in una delle località sopra, questa compare tra parentesi.
     - I mezzi si trascinano in alto o in basso (mouse o dito) solo dentro il proprio gruppo. L'ordine è condiviso in Firestore `settings/scorta_order` (`ids`). Dalla v3.8.9 lo sfondo è scuro e opaco, così le card sottostanti non si vedono.
     - **Date e WhatsApp (v3.8.10)**: data odierna ("Del …"); di venerdì "Dal (oggi) al (lunedì)". I campi *Dal* / *Al* la cambiano a mano e a ogni apertura tornano al valore automatico. Il cestino accanto ad *Al* (v3.8.11) svuota la data, utile sui telefoni senza pulsante Cancella. Il pulsante *WhatsApp* compare solo su dispositivi mobili (`isMobileDevice`): condivide lo stampato come immagine PNG; i gruppi li sceglie l'utente.
+38. **Report Officina: ricoveri senza data di uscita (v3.8.12)**:
+    - `calculateStayDays(dateIn, dateOut, vehicleStatus)` riceve lo stato del mezzo. Se manca la data di uscita ma il mezzo non è più `maintenance` (es. tornato in servizio senza registrare l'uscita), il ricovero non è "in corso": vale 1 giorno, non continua a contare e non mostra la rotellina (`missingExit: true`; nel CSV dettaglio lo stato è "Uscita non registrata").
+    - Se il mezzo è `maintenance` o lo stato non è noto (`unknown`), il conteggio continua fino a oggi come prima.
+    - Per avere i giorni corretti bisogna inserire la data di uscita nell'intervento.

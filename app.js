@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.11";
+const APP_VERSION = "3.8.12";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -180,11 +180,17 @@ window.parseInterventionDate = function (dStr) {
 };
 
 // Helper to calculate days spent in workshop (both concluded and ongoing)
-window.calculateStayDays = function (dateInStr, dateOutStr) {
+// vehicleStatus (opzionale, v3.8.12): se manca la data di uscita ma il mezzo NON è più 'maintenance'
+// (es. tornato in servizio senza registrare l'uscita), il ricovero non è in corso e non continua a contare:
+// vale 1 giorno e viene segnalato con missingExit.
+window.calculateStayDays = function (dateInStr, dateOutStr, vehicleStatus) {
     const dIn = window.parseInterventionDate(dateInStr);
     if (!dIn) return { days: 0, isOngoing: false };
 
     const dOut = window.parseInterventionDate(dateOutStr);
+    if (!dOut && vehicleStatus && vehicleStatus !== 'maintenance' && vehicleStatus !== 'unknown') {
+        return { days: 1, isOngoing: false, missingExit: true };
+    }
     if (dOut) {
         const diffMs = dOut.getTime() - dIn.getTime();
         // If entered and exited on the same day: counts as 1 day
@@ -2973,7 +2979,7 @@ window.exportCurrentTableToCSV = async function () {
                 });
 
                 filtered.forEach((item, idx) => {
-                    const stay = window.calculateStayDays(item.date, item.date_out);
+                    const stay = window.calculateStayDays(item.date, item.date_out, v.status);
                     totalDays += stay.days;
                     if (stay.isOngoing) hasOngoing = true;
                     if (idx === 0) {
@@ -3136,8 +3142,8 @@ window.exportDetailedWorkshopReportToCSV = async function () {
                 if (itemYear !== yr) return;
             }
 
-            const stay = window.calculateStayDays(i.date, i.date_out);
-            const statusStr = stay.isOngoing ? 'In corso (ricoverata)' : 'Concluso';
+            const stay = window.calculateStayDays(i.date, i.date_out, v ? v.status : undefined);
+            const statusStr = stay.isOngoing ? 'In corso (ricoverata)' : (stay.missingExit ? 'Uscita non registrata' : 'Concluso');
 
             rows.push({
                 sigla,
@@ -3953,7 +3959,7 @@ window.switchDataTable = async function (type) {
                     if (itemYear !== yr) return;
                 }
 
-                const stay = window.calculateStayDays(i.date, i.date_out);
+                const stay = window.calculateStayDays(i.date, i.date_out, v.status);
 
                 v.interventions.push({
                     id: i.id,
