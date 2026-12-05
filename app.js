@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.19";
+const APP_VERSION = "3.8.20";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -2211,7 +2211,7 @@ window.openVehicleModal = async function (id) {
 
                     <div style="background: white; border: 1px solid var(--border-color); border-radius: 1rem; overflow-x: auto;">
                         ${vehicle.maintenanceHistory && vehicle.maintenanceHistory.length > 0 ? `
-                    <table style="width: 100%; border-collapse: collapse;">
+                    <table class="maint-history-table" style="width: 100%; border-collapse: collapse;">
                         <thead style="background: #f8fafc; border-bottom: 1px solid var(--border-color);">
                             <tr>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Richiesta</th>
@@ -2220,7 +2220,7 @@ window.openVehicleModal = async function (id) {
                                 <th style="text-align: center; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Giorni</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Officina</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">KM</th>
-                                <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Descrizione</th>
+                                <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);" class="mh-desc">Descrizione</th>
                                 <th style="text-align: right; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Azioni</th>
                             </tr>
                         </thead>
@@ -2239,7 +2239,7 @@ window.openVehicleModal = async function (id) {
                                     <td style="padding: 1rem; text-align: center; white-space: nowrap; font-weight: 700; ${stay.isOngoing ? 'color: #ea580c;' : ''}">${record.date ? (stay.days + (stay.isOngoing ? ' <i class="fa-solid fa-gear fa-spin" style="animation-duration: 5s;" title="Senza data di uscita: conteggio fino a oggi"></i>' : '')) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.workshop || '-'}</td>
                                     <td style="padding: 1rem; font-weight: 600; color: var(--primary-color);">${record.km ? parseInt(record.km).toLocaleString() + ' km' : '-'}</td>
-                                    <td style="padding: 1rem;">${record.description}</td>
+                                    <td class="mh-desc" style="padding: 1rem;">${record.description}</td>
                                     <td style="padding: 1rem; text-align: right; white-space: nowrap;">
                                         ${linkedReq ? `
                                         <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; background: #2563eb; color: white; margin-right: 0.35rem;" title="Scarica Richiesta Word compilata" onclick="downloadSavedRepairDocx('${vehicle.id}', '${linkedReq.id}')"><i class="fa-solid fa-file-word"></i></button>
