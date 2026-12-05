@@ -325,3 +325,4 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - Nella tabella *Storico Manutenzione* del modale del mezzo, dopo *Data Uscita*, la colonna *Giorni* usa `calculateStayDays(date, date_out)`: entrata e uscita nello stesso giorno = 1.
     - Senza data di uscita conta fino a oggi, in arancione con ingranaggio rotante (5 s). Senza data di entrata mostra `-`.
     - **v3.8.18**: icone più piccole. PC: appuntamento 22px (1.1rem), ingranaggio 26px (1.5rem, numero 0.58rem), ingranaggio a 2.1rem se c'è l'appuntamento. Telefono: appuntamento 15px, ingranaggio 20px, ingranaggio a 1.4rem se c'è l'appuntamento. Fra le due icone restano circa 5-6px, così stanno affiancate senza toccarsi.
+    - **v3.8.19**: il pulsante e il titolo della schermata si chiamano *Mezzi di scorta* (prima *Ambulanze di scorta*). Lo stampato generato resta "MEZZI SCORTA 118".
