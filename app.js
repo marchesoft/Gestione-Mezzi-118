@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.14";
+const APP_VERSION = "3.8.15";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -613,8 +613,10 @@ async function renderVehicleGrid(vehicles) {
 
         // Ingranaggio (v3.8.13): almeno un intervento con data di entrata ma senza data di uscita
         const openStays = (vehicle.maintenanceHistory || []).filter(i => i.date && !i.date_out);
+        // Giorni (v3.8.15): dalla data di entrata più vecchia ancora aperta fino a oggi
+        const openDays = openStays.reduce((max, i) => Math.max(max, window.calculateStayDays(i.date, null).days), 0);
         const missingExitHtml = openStays.length > 0
-            ? `<div class="missing-exit-dot${vehicle.appointment_date ? ' with-appointment' : ''}" title="Intervento senza data di uscita${openStays[0].workshop ? ' (' + String(openStays[0].workshop).replace(/[&<>"']/g, '') + ')' : ''}"><i class="fa-solid fa-gear"></i></div>`
+            ? `<div class="missing-exit-dot${vehicle.appointment_date ? ' with-appointment' : ''}" title="Intervento senza data di uscita${openStays[0].workshop ? ' (' + String(openStays[0].workshop).replace(/[&<>"']/g, '') + ')' : ''}: ${openDays} ${openDays === 1 ? 'giorno' : 'giorni'}"><i class="fa-solid fa-gear"></i><span class="missing-exit-days">${openDays}</span></div>`
             : '';
 
         let statusHtml = `
