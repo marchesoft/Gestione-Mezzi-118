@@ -468,6 +468,10 @@ input[type="date"] {
     color: #0f172a;
     filter: none;
 }
+.missing-exit-days.three-digits {
+    font-size: 0.5rem;
+    letter-spacing: -0.3px;
+}
 .missing-exit-dot.with-appointment {
     right: 2.1rem;
 }
@@ -1856,6 +1860,10 @@ body.is-admin #admin-hint-text {
     }
     .missing-exit-days {
         font-size: 0.48rem;
+    }
+    .missing-exit-days.three-digits {
+        font-size: 0.4rem;
+        letter-spacing: -0.3px;
     }
     @keyframes pulse-yellow-icon-mobile {
         0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px #ffff00); }

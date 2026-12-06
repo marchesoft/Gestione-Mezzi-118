@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.24";
+const APP_VERSION = "3.8.25";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -634,7 +634,7 @@ async function renderVehicleGrid(vehicles) {
         // Giorni (v3.8.15): dalla data di entrata più vecchia ancora aperta fino a oggi
         const openDays = openStays.reduce((max, i) => Math.max(max, window.calculateStayDays(i.date, null).days), 0);
         const missingExitHtml = openStays.length > 0
-            ? `<div class="missing-exit-dot${vehicle.appointment_date ? ' with-appointment' : ''}" title="Intervento senza data di uscita${openStays[0].workshop ? ' (' + String(openStays[0].workshop).replace(/[&<>"']/g, '') + ')' : ''}: ${openDays} ${openDays === 1 ? 'giorno' : 'giorni'}">${window.WORKSHOP_ICON_SVG}<span class="missing-exit-days">${openDays}</span></div>`
+            ? `<div class="missing-exit-dot${vehicle.appointment_date ? ' with-appointment' : ''}" title="Intervento senza data di uscita${openStays[0].workshop ? ' (' + String(openStays[0].workshop).replace(/[&<>"']/g, '') + ')' : ''}: ${openDays} ${openDays === 1 ? 'giorno' : 'giorni'}">${window.WORKSHOP_ICON_SVG}<span class="missing-exit-days${openDays >= 100 ? ' three-digits' : ''}">${openDays}</span></div>`
             : '';
 
         let statusHtml = `
@@ -1026,6 +1026,40 @@ window.deleteTodoNote = async function (event, id, noteIndex) {
     }, 50);
 }
 
+// Controllo officina al cambio di stato (v3.8.25)
+// - Esce da 'maintenance' con un intervento senza data di uscita -> propone di inserirla (oggi, modificabile).
+// - Entra in 'maintenance' senza interventi aperti -> propone di registrare l'entrata (oggi, modificabile).
+// Usa il normale modulo manutenzione, così valgono le stesse regole di salvataggio e di sincronizzazione Excel.
+window.checkWorkshopOnStatusChange = function (vehicle, oldStatus, newStatus) {
+    if (!isAdmin || !vehicle || oldStatus === newStatus) return;
+    const sigla = vehicle.sigla || vehicle.plate || '';
+    const openStays = (vehicle.maintenanceHistory || [])
+        .filter(i => i.date && !i.date_out)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    setTimeout(() => {
+        if (oldStatus === 'maintenance' && newStatus !== 'maintenance' && openStays.length > 0) {
+            const rec = openStays[0];
+            const others = openStays.length > 1 ? `\n\n(Ci sono altri ${openStays.length - 1} interventi senza data di uscita.)` : '';
+            const msg = `${sigla} non è più in officina.\n\nVuoi inserire la data di uscita dell'intervento${rec.workshop ? ' presso ' + rec.workshop : ''} (entrata ${formatDate(rec.date)})?\n\nVerrà proposta la data di oggi, modificabile.${others}`;
+            if (confirm(msg)) {
+                openMaintenanceForm(vehicle.id, sigla, rec);
+                const outEl = document.getElementById('maintenance-date-out');
+                if (outEl) { outEl.value = getLocalISODate(); outEl.focus(); }
+            }
+        } else if (newStatus === 'maintenance' && oldStatus !== 'maintenance' && openStays.length === 0) {
+            const msg = `${sigla} è ora in officina ma non ha un intervento aperto.\n\nVuoi registrare l'entrata in officina?\n\nVerrà proposta la data di oggi, modificabile.`;
+            if (confirm(msg)) {
+                openMaintenanceForm(vehicle.id, sigla);
+                const inEl = document.getElementById('maintenance-date');
+                if (inEl) inEl.value = getLocalISODate();
+                const wsEl = document.getElementById('maintenance-workshop');
+                if (wsEl) wsEl.focus();
+            }
+        }
+    }, 300);
+};
+
 window.quickUpdateStatus = async function (event, id) {
     event.stopPropagation();
     const newStatus = event.target.value;
@@ -1059,8 +1093,10 @@ window.quickUpdateStatus = async function (event, id) {
         if (idx !== -1) {
             const vehicle = cachedVehicles[idx];
             if (vehicle.status !== newStatus) {
+                const oldStatus = vehicle.status;
                 vehicle.status = newStatus;
                 updateStats(cachedVehicles);
+                window.checkWorkshopOnStatusChange(vehicle, oldStatus, newStatus);
 
                 // Background DB Update
                 store.updateVehicle(vehicle).catch(err => {
@@ -1889,6 +1925,7 @@ window.saveVehicleForm = async function () {
         const existing = cachedVehicles ? cachedVehicles.find(v => v.id === id) : await store.getVehicleById(id);
         if (existing) {
             const updated = { ...existing, ...vehicleData };
+            const oldStatus = existing.status;
 
             // Update Cache
             if (cachedVehicles) {
@@ -1908,6 +1945,7 @@ window.saveVehicleForm = async function () {
                 alert("Errore salvataggio modifiche nel database. Ricaricare la pagina.");
                 return;
             }
+            window.checkWorkshopOnStatusChange(updated, oldStatus, updated.status);
         }
     } else {
         // New Vehicle - Wait for DB

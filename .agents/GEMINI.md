@@ -331,3 +331,9 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - **v3.8.22**: l'icona SVG della card è ora un ingranaggio semplice a 14 denti, senza chiavi inglesi, con doppio cerchio centrale (r 27 e 22,5) che contiene il numero. Resta fissa e con sfondo trasparente. Dimensioni: 30×30px su PC, 24×24px su telefono.
     - **v3.8.23**: tolti i due cerchi centrali. L'ingranaggio è pieno bianco con il contorno scuro e il numero dei giorni sta al centro.
     - **v3.8.24**: icona più piccola, 26×26px su PC e 21×21px su telefono. La dimensione del numero non cambia (0.6rem su PC, 0.48rem su telefono).
+    - **v3.8.25**: da 100 giorni in su il numero usa la classe `.three-digits`: 0.5rem su PC, 0.4rem su telefono.
+41. **Controllo officina al cambio di stato (v3.8.25)**:
+    - `checkWorkshopOnStatusChange(vehicle, oldStatus, newStatus)` è chiamata da `quickUpdateStatus` (menu sulla card) e da `saveVehicleForm` (modifica mezzo). Vale solo per gli amministratori.
+    - Se il mezzo esce da `maintenance` e ha un intervento con entrata ma senza uscita, una conferma propone di inserire la data di uscita: apre il modulo *Modifica Manutenzione* dell'intervento aperto più recente con l'uscita impostata a oggi, modificabile. Se gli interventi aperti sono più di uno, il messaggio lo dice.
+    - Se il mezzo entra in `maintenance` senza interventi aperti, una conferma propone di registrare l'entrata: apre *Aggiungi Manutenzione* con l'entrata impostata a oggi; officina e descrizione le sceglie l'utente.
+    - Se l'utente annulla non succede nulla: il cambio di stato resta salvato. Salvando si usa il normale `saveMaintenanceRecord`, quindi anche la sincronizzazione Excel.
