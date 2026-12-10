@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.25";
+const APP_VERSION = "3.8.26";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -222,6 +222,27 @@ window.WORKSHOP_ICON_SVG = (function () {
         <g fill="#ffffff">${shapes}</g>
     </svg>`;
 })();
+
+// Attesa tra richiesta e entrata in officina (v3.8.26)
+// Giorni da request_date a date (stesso giorno = 0). Se c'è la richiesta ma non l'entrata, conta fino a oggi (isWaiting).
+window.calculateWaitDays = function (requestDateStr, dateInStr) {
+    const dReq = window.parseInterventionDate(requestDateStr);
+    if (!dReq) return null;
+    const dIn = window.parseInterventionDate(dateInStr);
+    const end = dIn ? dIn : (() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; })();
+    const days = Math.round((end.getTime() - dReq.getTime()) / (1000 * 60 * 60 * 24));
+    if (days < 0) return null; // entrata prima della richiesta: dato incoerente, non si mostra
+    return { days, isWaiting: !dIn };
+};
+
+// HTML della cella "Attesa" (v3.8.26)
+window.waitDaysCellHtml = function (requestDateStr, dateInStr) {
+    const w = window.calculateWaitDays(requestDateStr, dateInStr);
+    if (!w) return '-';
+    return w.isWaiting
+        ? `<span style="color: #ea580c; font-weight: 700;" title="Entrata non ancora registrata: conteggio fino a oggi">${w.days} <i class="fa-solid fa-hourglass-half"></i></span>`
+        : `<span style="font-weight: 700;">${w.days}</span>`;
+};
 
 // Helper for robust alpha-numerical sorting by sigla
 function sortVehiclesBySigla(vehicles) {
@@ -2272,6 +2293,7 @@ window.openVehicleModal = async function (id) {
                             <tr>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Richiesta</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Entrata</th>
+                                <th style="text-align: center; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);" title="Giorni dalla richiesta all'entrata in officina">Attesa</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Uscita</th>
                                 <th style="text-align: center; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Giorni</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Officina</th>
@@ -2291,6 +2313,7 @@ window.openVehicleModal = async function (id) {
                                 <tr style="border-bottom: 1px solid var(--border-color);">
                                     <td style="padding: 1rem; font-weight: 500;">${record.request_date ? formatDate(record.request_date) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.date ? formatDate(record.date) : '-'}</td>
+                                    <td style="padding: 1rem; text-align: center;">${window.waitDaysCellHtml(record.request_date, record.date)}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.date_out ? formatDate(record.date_out) : '-'}</td>
                                     <td style="padding: 1rem; text-align: center; white-space: nowrap; font-weight: 700; ${stay.isOngoing ? 'color: #ea580c;' : ''}">${record.date ? (stay.days + (stay.isOngoing ? ' <i class="fa-solid fa-gear fa-spin" style="animation-duration: 5s;" title="Senza data di uscita: conteggio fino a oggi"></i>' : '')) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.workshop || '-'}</td>
@@ -3635,6 +3658,7 @@ window.switchDataTable = async function (type) {
                             <tr>
                                 <th class="col-shrink">Data Richiesta</th>
                                 <th class="col-shrink">Data Entrata</th>
+                                <th class="col-shrink" style="text-align: center;" title="Giorni dalla richiesta all'entrata in officina">Attesa (gg)</th>
                                 <th class="col-shrink">Data Uscita</th>
                                 <th class="col-shrink">Mezzo</th>
                                 <th class="col-shrink">Officina</th>
@@ -3648,6 +3672,7 @@ window.switchDataTable = async function (type) {
                 '<tr>'
                 + `<td class="col-shrink">${formatDate(i.request_date)}</td>`
                 + `<td class="col-shrink">${formatDate(i.date)}</td>`
+                + `<td class="col-shrink" style="text-align: center;">${window.waitDaysCellHtml(i.request_date, i.date)}</td>`
                 + `<td class="col-shrink">${formatDate(i.date_out)}</td>`
                 + `<td class="col-shrink text-bold text-primary">${i.sigla || 'N/A'}</td>`
                 + `<td class="col-shrink">${i.workshop || '-'}</td>`

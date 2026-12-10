@@ -337,3 +337,7 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - Se il mezzo esce da `maintenance` e ha un intervento con entrata ma senza uscita, una conferma propone di inserire la data di uscita: apre il modulo *Modifica Manutenzione* dell'intervento aperto più recente con l'uscita impostata a oggi, modificabile. Se gli interventi aperti sono più di uno, il messaggio lo dice.
     - Se il mezzo entra in `maintenance` senza interventi aperti, una conferma propone di registrare l'entrata: apre *Aggiungi Manutenzione* con l'entrata impostata a oggi; officina e descrizione le sceglie l'utente.
     - Se l'utente annulla non succede nulla: il cambio di stato resta salvato. Salvando si usa il normale `saveMaintenanceRecord`, quindi anche la sincronizzazione Excel.
+42. **Colonna Attesa: dalla richiesta all'entrata in officina (v3.8.26)**:
+    - `calculateWaitDays(request_date, date)` conta i giorni dalla data richiesta alla data di entrata: stesso giorno = 0. `waitDaysCellHtml` disegna la cella.
+    - Se c'è la richiesta ma non l'entrata, conta fino a oggi in arancione con la clessidra (in attesa di entrare). Senza data richiesta, o con l'entrata prima della richiesta, mostra `-`.
+    - La colonna c'è nella tabella *Manutenzioni* di Gestione Database ("Attesa (gg)", dopo Data Entrata) e nello *Storico Manutenzione* del modale del mezzo ("Attesa"). Non viene esportata nel CSV/Excel.
