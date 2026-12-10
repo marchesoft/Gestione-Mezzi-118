@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.26";
+const APP_VERSION = "3.8.27";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -2292,8 +2292,8 @@ window.openVehicleModal = async function (id) {
                         <thead style="background: #f8fafc; border-bottom: 1px solid var(--border-color);">
                             <tr>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Richiesta</th>
-                                <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Entrata</th>
                                 <th style="text-align: center; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);" title="Giorni dalla richiesta all'entrata in officina">Attesa</th>
+                                <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Entrata</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Data Uscita</th>
                                 <th style="text-align: center; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Giorni</th>
                                 <th style="text-align: left; padding: 1rem; font-size: 0.85rem; color: var(--text-secondary);">Officina</th>
@@ -2312,8 +2312,8 @@ window.openVehicleModal = async function (id) {
                                 return `
                                 <tr style="border-bottom: 1px solid var(--border-color);">
                                     <td style="padding: 1rem; font-weight: 500;">${record.request_date ? formatDate(record.request_date) : '-'}</td>
-                                    <td style="padding: 1rem; font-weight: 500;">${record.date ? formatDate(record.date) : '-'}</td>
                                     <td style="padding: 1rem; text-align: center;">${window.waitDaysCellHtml(record.request_date, record.date)}</td>
+                                    <td style="padding: 1rem; font-weight: 500;">${record.date ? formatDate(record.date) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.date_out ? formatDate(record.date_out) : '-'}</td>
                                     <td style="padding: 1rem; text-align: center; white-space: nowrap; font-weight: 700; ${stay.isOngoing ? 'color: #ea580c;' : ''}">${record.date ? (stay.days + (stay.isOngoing ? ' <i class="fa-solid fa-gear fa-spin" style="animation-duration: 5s;" title="Senza data di uscita: conteggio fino a oggi"></i>' : '')) : '-'}</td>
                                     <td style="padding: 1rem; font-weight: 500;">${record.workshop || '-'}</td>
@@ -3657,8 +3657,8 @@ window.switchDataTable = async function (type) {
                         <thead>
                             <tr>
                                 <th class="col-shrink">Data Richiesta</th>
-                                <th class="col-shrink">Data Entrata</th>
                                 <th class="col-shrink" style="text-align: center;" title="Giorni dalla richiesta all'entrata in officina">Attesa (gg)</th>
+                                <th class="col-shrink">Data Entrata</th>
                                 <th class="col-shrink">Data Uscita</th>
                                 <th class="col-shrink">Mezzo</th>
                                 <th class="col-shrink">Officina</th>
@@ -3671,8 +3671,8 @@ window.switchDataTable = async function (type) {
                             ${data.map(i =>
                 '<tr>'
                 + `<td class="col-shrink">${formatDate(i.request_date)}</td>`
-                + `<td class="col-shrink">${formatDate(i.date)}</td>`
                 + `<td class="col-shrink" style="text-align: center;">${window.waitDaysCellHtml(i.request_date, i.date)}</td>`
+                + `<td class="col-shrink">${formatDate(i.date)}</td>`
                 + `<td class="col-shrink">${formatDate(i.date_out)}</td>`
                 + `<td class="col-shrink text-bold text-primary">${i.sigla || 'N/A'}</td>`
                 + `<td class="col-shrink">${i.workshop || '-'}</td>`

@@ -340,4 +340,4 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
 42. **Colonna Attesa: dalla richiesta all'entrata in officina (v3.8.26)**:
     - `calculateWaitDays(request_date, date)` conta i giorni dalla data richiesta alla data di entrata: stesso giorno = 0. `waitDaysCellHtml` disegna la cella.
     - Se c'è la richiesta ma non l'entrata, conta fino a oggi in arancione con la clessidra (in attesa di entrare). Senza data richiesta, o con l'entrata prima della richiesta, mostra `-`.
-    - La colonna c'è nella tabella *Manutenzioni* di Gestione Database ("Attesa (gg)", dopo Data Entrata) e nello *Storico Manutenzione* del modale del mezzo ("Attesa"). Non viene esportata nel CSV/Excel.
+    - La colonna c'è nella tabella *Manutenzioni* di Gestione Database ("Attesa (gg)", tra Data Richiesta e Data Entrata dalla v3.8.27) e nello *Storico Manutenzione* del modale del mezzo ("Attesa"). Non viene esportata nel CSV/Excel.
