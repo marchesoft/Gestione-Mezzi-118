@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.29";
+const APP_VERSION = "3.8.30";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -450,7 +450,8 @@ function setupRealtimeSubscription() {
         window.store.db.collection('cambiomezzo').onSnapshot((snapshot) => {
             console.log("Realtime: Cambi Mezzi snapshot received.");
             const dataModal = document.getElementById('data-management-modal');
-            if (dataModal && !dataModal.classList.contains('hidden')) {
+            // v3.8.30: aggiorna solo se la tabella Cambi è già quella aperta (prima la riportava in primo piano)
+            if (dataModal && !dataModal.classList.contains('hidden') && window.lastDataManagerTab === 'cambiomezzo') {
                 switchDataTable('cambiomezzo');
             }
         }, err => console.error("Realtime Cambi error:", err));
@@ -3397,6 +3398,19 @@ window.importDataTableFromCSV = function () {
                         'Cell. Medico': 'mobile_medical', 'mobile_medical': 'mobile_medical'
                     }
                 };
+
+                // Controllo tabella (v3.8.30): il file deve avere le colonne della tabella aperta
+                const tableLabels = { vehicles: 'Mezzi', locations: 'Luoghi', interventions: 'Manutenzioni', cambiomezzo: 'Cambi', contacts: 'Contatti' };
+                const scoreFor = t => rawHeaders.filter(h => headerMap[t][h] && headerMap[t][h] !== 'id').length;
+                const scores = Object.keys(headerMap).map(t => [t, scoreFor(t)]).sort((a, b) => b[1] - a[1]);
+                const currentScore = headerMap[type] ? scoreFor(type) : 0;
+                if (currentScore === 0 || currentScore < scores[0][1]) {
+                    const openLabel = tableLabels[type] || type;
+                    const best = scores[0][1] > 0 ? tableLabels[scores[0][0]] : null;
+                    alert(`Importazione annullata: le colonne del file non corrispondono alla tabella aperta (${openLabel}).`
+                        + (best ? `\n\nQuesto file sembra per la tabella "${best}": aprila e riprova.` : '\n\nControlla di aver scelto il file giusto.'));
+                    return;
+                }
 
                 const currentMap = headerMap[type];
                 const dbRows = [];

@@ -346,3 +346,6 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
 44. **Elimina righe N/A in Gestione Database > Manutenzioni (v3.8.29)**:
     - Se ci sono manutenzioni senza mezzo collegato (sigla `N/A`), gli amministratori vedono il pulsante rosso *Elimina righe N/A (n)*. Dopo una conferma con il numero di righe, `deleteOrphanInterventions` le cancella tutte insieme con `store.deleteInterventionsBulk` (batch Firestore da 400).
     - Nato dopo un'importazione CSV che aveva creato 384 righe con la sola data di richiesta. La pulizia automatica in *Report Tempi Officina* resta com'era.
+45. **Controllo tabella su "Importa Excel" (v3.8.30)**:
+    - `importDataTableFromCSV` conta quante colonne del file (esclusa la colonna ID, presente in tutte) appartengono a ogni tabella. Se la tabella aperta non ne riconosce nessuna, o un'altra ne riconosce di più, l'importazione si annulla e un messaggio indica la tabella giusta. Prima il file finiva nella tabella aperta qualunque fosse: un CSV di date richiesta caricato su Cambi aveva creato 3 documenti vuoti in `cambiomezzo`.
+    - Il listener realtime di `cambiomezzo` aggiorna la tabella solo se è già quella aperta (`lastDataManagerTab === 'cambiomezzo'`); prima riportava Cambi in primo piano a ogni modifica.
