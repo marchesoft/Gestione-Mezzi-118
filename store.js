@@ -210,6 +210,18 @@ try {
             }
         }
 
+        // Eliminazione in blocco (v3.8.29): batch da 400 documenti; rilancia l'errore a chi chiama
+        async deleteInterventionsBulk(ids) {
+            let done = 0;
+            for (let k = 0; k < ids.length; k += 400) {
+                const batch = this.db.batch();
+                ids.slice(k, k + 400).forEach(id => batch.delete(this.db.collection('interventions').doc(id)));
+                await batch.commit();
+                done += Math.min(400, ids.length - k);
+            }
+            return done;
+        }
+
         async addIntervention(vehicleId, intervention) {
             const { sigla, ...cleanIntervention } = intervention;
             try {

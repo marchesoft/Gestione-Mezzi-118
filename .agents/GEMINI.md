@@ -343,3 +343,6 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - La colonna c'è nella tabella *Manutenzioni* di Gestione Database ("Attesa (gg)", tra Data Richiesta e Data Entrata dalla v3.8.27) e nello *Storico Manutenzione* del modale del mezzo ("Attesa"). Non viene esportata nel CSV/Excel.
 43. **Colonna Giorni in Gestione Database > Manutenzioni (v3.8.28)**:
     - Dopo *Data Uscita* c'è la colonna *Giorni*: i giorni in officina, con le stesse regole dello storico del mezzo (`stayDaysCellHtml`, che usa `calculateStayDays`). Entrata e uscita nello stesso giorno = 1; senza uscita conta fino a oggi, in arancione con l'ingranaggio rotante; senza entrata mostra `-`. Non viene esportata nel CSV/Excel.
+44. **Elimina righe N/A in Gestione Database > Manutenzioni (v3.8.29)**:
+    - Se ci sono manutenzioni senza mezzo collegato (sigla `N/A`), gli amministratori vedono il pulsante rosso *Elimina righe N/A (n)*. Dopo una conferma con il numero di righe, `deleteOrphanInterventions` le cancella tutte insieme con `store.deleteInterventionsBulk` (batch Firestore da 400).
+    - Nato dopo un'importazione CSV che aveva creato 384 righe con la sola data di richiesta. La pulizia automatica in *Report Tempi Officina* resta com'era.

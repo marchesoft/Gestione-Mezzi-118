@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.28";
+const APP_VERSION = "3.8.29";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -3638,6 +3638,7 @@ window.switchDataTable = async function (type) {
                 </div>`;
         } else if (type === 'interventions') {
             data = await store.getInterventions();
+            const orphanCount = data.filter(i => i.sigla === 'N/A').length;
             html = `
                 <div style="margin-bottom: 1rem; background: #f8fafc; padding: 1rem; border-radius: 0.75rem; border: 1px solid var(--border-color); display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap;">
                     <div style="flex-grow: 1; position: relative; min-width: 220px;">
@@ -3650,6 +3651,11 @@ window.switchDataTable = async function (type) {
                         <button class="btn btn-export" onclick="switchDataTable('report_officina')" style="white-space: nowrap; background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; display: flex; align-items: center; gap: 0.4rem;">
                             <i class="fa-solid fa-clock-rotate-left"></i> Report Tempi Officina
                         </button>
+                        ${isAdmin && orphanCount > 0 ? `
+                        <button class="btn btn-export" onclick="deleteOrphanInterventions()" style="white-space: nowrap; background-color: #b91c1c; color: white;" title="Elimina tutte le righe senza mezzo collegato (N/A)">
+                            <i class="fa-solid fa-trash"></i> Elimina righe N/A (${orphanCount})
+                        </button>
+                        ` : ''}
                         ${isAdmin ? `
                         <button class="btn btn-export" onclick="exportCurrentTableToCSV()" style="white-space: nowrap;">
                             <i class="fa-solid fa-file-excel"></i> Esporta Excel
@@ -4369,6 +4375,24 @@ window.toggleOnlyActiveWorkshop = function (onlyActive) {
             row.style.display = 'none';
         }
     });
+};
+
+// Elimina in blocco le manutenzioni senza mezzo collegato (sigla N/A) (v3.8.29)
+window.deleteOrphanInterventions = async function () {
+    if (!isAdmin) return;
+    try {
+        const all = await store.getInterventions();
+        const orphans = all.filter(i => i.sigla === 'N/A');
+        if (orphans.length === 0) { alert('Nessuna riga N/A da eliminare.'); return; }
+        const valid = all.length - orphans.length;
+        if (!confirm(`Eliminare definitivamente ${orphans.length} righe senza mezzo collegato (N/A)?\n\nGli altri ${valid} interventi non vengono toccati.\n\nL'operazione non si può annullare.`)) return;
+        const n = await store.deleteInterventionsBulk(orphans.map(i => i.id));
+        alert(`${n} righe N/A eliminate.`);
+    } catch (err) {
+        console.error('Errore eliminazione righe N/A:', err);
+        alert('Errore durante l\'eliminazione: ' + err.message);
+    }
+    switchDataTable('interventions');
 };
 
 window.filterInterventionTable = function (query) {
