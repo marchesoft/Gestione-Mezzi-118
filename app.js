@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.27";
+const APP_VERSION = "3.8.28";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -242,6 +242,15 @@ window.waitDaysCellHtml = function (requestDateStr, dateInStr) {
     return w.isWaiting
         ? `<span style="color: #ea580c; font-weight: 700;" title="Entrata non ancora registrata: conteggio fino a oggi">${w.days} <i class="fa-solid fa-hourglass-half"></i></span>`
         : `<span style="font-weight: 700;">${w.days}</span>`;
+};
+
+// HTML della cella "Giorni" in officina (v3.8.28): da entrata a uscita, oppure fino a oggi se manca l'uscita
+window.stayDaysCellHtml = function (dateInStr, dateOutStr) {
+    if (!window.parseInterventionDate(dateInStr)) return '-';
+    const stay = window.calculateStayDays(dateInStr, dateOutStr);
+    return stay.isOngoing
+        ? `<span style="color: #ea580c; font-weight: 700;">${stay.days} <i class="fa-solid fa-gear fa-spin" style="animation-duration: 5s;" title="Senza data di uscita: conteggio fino a oggi"></i></span>`
+        : `<span style="font-weight: 700;">${stay.days}</span>`;
 };
 
 // Helper for robust alpha-numerical sorting by sigla
@@ -3660,6 +3669,7 @@ window.switchDataTable = async function (type) {
                                 <th class="col-shrink" style="text-align: center;" title="Giorni dalla richiesta all'entrata in officina">Attesa (gg)</th>
                                 <th class="col-shrink">Data Entrata</th>
                                 <th class="col-shrink">Data Uscita</th>
+                                <th class="col-shrink" style="text-align: center;" title="Giorni in officina, dall'entrata all'uscita">Giorni</th>
                                 <th class="col-shrink">Mezzo</th>
                                 <th class="col-shrink">Officina</th>
                                 <th class="col-shrink">KM</th>
@@ -3674,6 +3684,7 @@ window.switchDataTable = async function (type) {
                 + `<td class="col-shrink" style="text-align: center;">${window.waitDaysCellHtml(i.request_date, i.date)}</td>`
                 + `<td class="col-shrink">${formatDate(i.date)}</td>`
                 + `<td class="col-shrink">${formatDate(i.date_out)}</td>`
+                + `<td class="col-shrink" style="text-align: center;">${window.stayDaysCellHtml(i.date, i.date_out)}</td>`
                 + `<td class="col-shrink text-bold text-primary">${i.sigla || 'N/A'}</td>`
                 + `<td class="col-shrink">${i.workshop || '-'}</td>`
                 + `<td class="col-shrink" style="font-weight:600; color:var(--primary-color);">${i.km ? parseInt(i.km).toLocaleString() + ' km' : '-'}</td>`
