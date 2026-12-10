@@ -1600,7 +1600,7 @@
                         <i class="fa-solid fa-rotate"></i> Scrivi ${pendingCount} in Coda
                     </button>` : ''}
                     ${handle ? `
-                    <button type="button" class="btn" onclick="excelSyncReconcileWithDatabase()" style="background: #2563eb; color: white; padding: 0.45rem 0.85rem; font-size: 0.82rem; border: none; border-radius: 0.4rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; font-weight: 600;" title="Verifica tutto il database e aggiunge al foglio Excel qualsiasi manutenzione o richiesta mancante (es. inserita da casa)">
+                    <button type="button" class="btn" onclick="excelSyncReconcileWithDatabase()" style="background: #2563eb; color: white; padding: 0.45rem 0.85rem; font-size: 0.82rem; border: none; border-radius: 0.4rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; font-weight: 600;" title="Corregge le righe del foglio Excel con i dati del programma (date di richiesta, entrata, uscita, officina) e aggiunge le manutenzioni mancanti. Prima di scrivere mostra un riepilogo.">
                         <i class="fa-solid fa-arrows-rotate"></i> Allinea con Database
                     </button>` : ''}
                     <button type="button" class="btn" onclick="excelSyncConnectManual()" style="background: #059669; color: white; padding: 0.45rem 0.85rem; font-size: 0.82rem; border: none; border-radius: 0.4rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; font-weight: 600;">
@@ -1707,7 +1707,7 @@
         const addKey = (k, desc) => { if (!index.has(k)) index.set(k, []); index.get(k).push(desc); };
         rows.forEach(r => {
             const rIdx = parseInt(r.getAttribute('r'), 10);
-            if (isNaN(rIdx) || rIdx <= 2) return;
+            if (isNaN(rIdx) || rIdx < 1) return; // v3.8.32: anche la riga 2 (titolo e intestazione non hanno sigle del database)
             const cellMap = {};
             Array.from(r.getElementsByTagNameNS(SHEET_NS, 'c')).forEach(c => {
                 cellMap[(c.getAttribute('r') || '').replace(/\d+/g, '')] = getCellText(c, sharedStrings);
@@ -1747,6 +1747,151 @@
         });
         return out.sort((x, y) => x.sort.localeCompare(y.sort)).map(o => o.row);
     }
+    // v3.8.32: correzione delle righe GIÀ presenti nel foglio con i dati del database (il database comanda).
+    // Una manutenzione corrisponde a una riga se: stessa sigla e stessa DATA ENTRATA (E); se non c'è, stessa sigla,
+    // E vuota e DATA RICHIESTA (C) uguale alla sua data richiesta o entrata. Con più righe possibili si sceglie per
+    // descrizione simile e poi per officina; se resta il dubbio, o se due manutenzioni cadono sulla stessa riga,
+    // la riga non viene toccata. Si aggiornano solo C (richiesta), D (officina), E (entrata), F (uscita) e solo
+    // quando il database ha un valore: descrizione e note scritte nel foglio restano come sono.
+    const wsKey = t => (t || '').toString().toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^CENTO/, '100');
+    function readSheetRows(doc, sharedStrings) {
+        const sheetData = doc.getElementsByTagNameNS(SHEET_NS, 'sheetData')[0];
+        const rows = sheetData ? Array.from(sheetData.getElementsByTagNameNS(SHEET_NS, 'row')) : [];
+        return rows.map(r => {
+            const cellMap = {};
+            Array.from(r.getElementsByTagNameNS(SHEET_NS, 'c')).forEach(c => {
+                cellMap[(c.getAttribute('r') || '').replace(/\d+/g, '')] = getCellText(c, sharedStrings);
+            });
+            return {
+                node: r, rIdx: parseInt(r.getAttribute('r'), 10), s: shortSigla(cellMap['A'] || ''),
+                B: cellMap['B'] || '', D: cellMap['D'] || '',
+                C: normalizeDateStr(cellMap['C'] || ''), E: normalizeDateStr(cellMap['E'] || ''), F: normalizeDateStr(cellMap['F'] || '')
+            };
+        }).filter(x => !isNaN(x.rIdx) && x.s);
+    }
+    function computeExistingRowUpdates(sheetXml, sharedStrings, vehicles) {
+        const doc = new DOMParser().parseFromString(sheetXml, 'application/xml');
+        const rows = readSheetRows(doc, sharedStrings);
+        const byE = new Map(), byC = new Map();
+        const put = (m, k, r) => { if (!m.has(k)) m.set(k, []); m.get(k).push(r); };
+        rows.forEach(r => { if (r.E) put(byE, r.s + '|' + r.E, r); else if (r.C) put(byC, r.s + '|' + r.C, r); });
+
+        const assigned = new Map(); // rIdx -> [{ row, m }]
+        let ambiguous = 0;
+        (vehicles || []).forEach(v => {
+            const sSigla = shortSigla(v.sigla || v.plate || '');
+            if (!sSigla) return;
+            (v.maintenanceHistory || []).forEach(m => {
+                const din = normalizeDateStr(m.date || '');
+                const req = normalizeDateStr(m.request_date || '');
+                let c = din ? (byE.get(sSigla + '|' + din) || []) : [];
+                if (c.length === 0) c = [...new Set([].concat(req ? (byC.get(sSigla + '|' + req) || []) : [], din ? (byC.get(sSigla + '|' + din) || []) : []))];
+                if (c.length === 0) return; // manca nel foglio: ci pensa computeMissingMaintenanceRows
+                const desc = (m.description || '').toString().toUpperCase().trim();
+                if (c.length > 1) {
+                    const sameDesc = c.filter(r => r.B.toUpperCase().trim() === desc);
+                    const similar = c.filter(r => maintDescSimilar(desc, r.B));
+                    c = sameDesc.length ? sameDesc : (similar.length ? similar : c);
+                }
+                if (c.length > 1 && m.workshop) {
+                    const sameWs = c.filter(r => wsKey(r.D) === wsKey(m.workshop));
+                    if (sameWs.length) c = sameWs;
+                }
+                if (c.length !== 1) { ambiguous++; return; }
+                const k = c[0].rIdx;
+                if (!assigned.has(k)) assigned.set(k, []);
+                assigned.get(k).push({ row: c[0], m });
+            });
+        });
+
+        const updates = [];
+        assigned.forEach(list => {
+            if (list.length !== 1) { ambiguous += list.length; return; }
+            const { row, m } = list[0];
+            const ch = {};
+            const req = normalizeDateStr(m.request_date || '');
+            const din = normalizeDateStr(m.date || '');
+            const dout = normalizeDateStr(m.date_out || '');
+            const ws = (m.workshop || '').toString().toUpperCase().trim();
+            if (req && req !== row.C) ch.C = excelDate(m.request_date);
+            if (ws && wsKey(ws) !== wsKey(row.D)) ch.D = ws;
+            if (din && din !== row.E) ch.E = excelDate(m.date);
+            if (dout && dout !== row.F) ch.F = excelDate(m.date_out);
+            if (Object.keys(ch).length) updates.push({ rIdx: row.rIdx, sigla: row.s, desc: row.B, changes: ch });
+        });
+        updates.sort((a, b) => a.rIdx - b.rIdx);
+        return { updates, ambiguous };
+    }
+    function applyRowUpdatesToSheetXml(sheetXml, updates) {
+        if (!updates.length) return sheetXml;
+        const doc = new DOMParser().parseFromString(sheetXml, 'application/xml');
+        const sheetData = doc.getElementsByTagNameNS(SHEET_NS, 'sheetData')[0];
+        const rows = Array.from(sheetData.getElementsByTagNameNS(SHEET_NS, 'row'));
+        const colStyles = {};
+        rows.forEach(r => Array.from(r.getElementsByTagNameNS(SHEET_NS, 'c')).forEach(c => {
+            const col = (c.getAttribute('r') || '').replace(/\d+/g, '');
+            if (c.getAttribute('s') && !colStyles[col]) colStyles[col] = c.getAttribute('s');
+        }));
+        const byIdx = new Map(rows.map(r => [parseInt(r.getAttribute('r'), 10), r]));
+        updates.forEach(u => {
+            const row = byIdx.get(u.rIdx);
+            if (!row) return;
+            Object.entries(u.changes).forEach(([col, text]) => {
+                const ref = col + u.rIdx;
+                const cells = Array.from(row.getElementsByTagNameNS(SHEET_NS, 'c'));
+                let c = cells.find(x => (x.getAttribute('r') || '') === ref);
+                if (!c) {
+                    c = doc.createElementNS(SHEET_NS, 'c');
+                    c.setAttribute('r', ref);
+                    if (colStyles[col]) c.setAttribute('s', colStyles[col]);
+                    const after = cells.find(x => COLS.indexOf((x.getAttribute('r') || '').replace(/\d+/g, '')) > COLS.indexOf(col));
+                    row.insertBefore(c, after || null);
+                }
+                while (c.firstChild) c.removeChild(c.firstChild);
+                c.setAttribute('t', 'inlineStr');
+                const is = doc.createElementNS(SHEET_NS, 'is');
+                const t = doc.createElementNS(SHEET_NS, 't');
+                t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+                t.textContent = text;
+                is.appendChild(t);
+                c.appendChild(is);
+            });
+        });
+        let out = new XMLSerializer().serializeToString(doc);
+        if (!out.startsWith('<?xml')) out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + out;
+        return out;
+    }
+    // Calcola cosa cambierebbe nel foglio (nessuna scrittura): usata dall'allineamento e dal controllo all'avvio
+    function planAlignment(sheetXml, sharedStrings, vehicles) {
+        const { updates, ambiguous } = computeExistingRowUpdates(sheetXml, sharedStrings, vehicles);
+        const corrected = applyRowUpdatesToSheetXml(sheetXml, updates);
+        const toAdd = computeMissingMaintenanceRows(corrected, sharedStrings, vehicles);
+        return { updates, ambiguous, toAdd, correctedXml: corrected };
+    }
+    // Anteprima su un file .xlsx (ArrayBuffer), senza scrivere niente: utile per controlli e prove
+    window.excelSyncPreviewAlignment = async function (arrayBuffer) {
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const sheetPath = await resolveFirstSheetPath(zip);
+        const sheetXml = await zip.file(sheetPath).async('string');
+        const sharedStrings = await loadSharedStrings(zip);
+        const vehicles = await store.getVehicles();
+        const plan = planAlignment(sheetXml, sharedStrings, vehicles);
+        let finalXml = plan.toAdd.length ? appendRowsToSheetXml(plan.correctedXml, plan.toAdd) : plan.correctedXml;
+        zip.file(sheetPath, finalXml);
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        return { updates: plan.updates, ambiguous: plan.ambiguous, toAdd: plan.toAdd, blob };
+    };
+    function alignmentSummary(plan) {
+        const counts = { C: 0, D: 0, E: 0, F: 0 };
+        plan.updates.forEach(u => Object.keys(u.changes).forEach(k => counts[k]++));
+        const parts = [];
+        if (counts.C) parts.push(`${counts.C} date di richiesta`);
+        if (counts.D) parts.push(`${counts.D} officine`);
+        if (counts.E) parts.push(`${counts.E} date di entrata`);
+        if (counts.F) parts.push(`${counts.F} date di uscita`);
+        return parts.join(', ');
+    }
+
     // Messaggi di esito: alert quando l'operazione è manuale, toast discreto quando è automatica all'avvio
     function notifyReconcile(msg, silent) {
         if (!silent) { alert(msg); return; }
@@ -1765,14 +1910,16 @@
     }
 
     // Banner che compare all'avvio se il file non è ancora autorizzato: il click dà il permesso al browser
-    function showExcelReconcileBanner() {
+    function showExcelReconcileBanner(text) {
         let b = document.getElementById('excel-reconcile-banner');
+        if (b && text) { const sp = b.querySelector('span'); if (sp) sp.textContent = text; }
         if (!b) {
             b = document.createElement('div');
             b.id = 'excel-reconcile-banner';
             b.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#fff;padding:0.6rem 1rem;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.3);display:flex;align-items:center;gap:0.75rem;font-size:0.85rem;max-width:92vw;';
             b.innerHTML = '<i class="fa-solid fa-file-excel" style="color:#fbbf24;"></i><span>Il file Excel sul Desktop non è allineato con il database.</span><button type="button" onclick="excelSyncReconcileWithDatabase()" style="background:#2563eb;color:#fff;border:none;border-radius:0.4rem;padding:0.35rem 0.7rem;font-weight:600;cursor:pointer;">Allinea ora</button>';
             document.body.appendChild(b);
+            if (text) b.querySelector('span').textContent = text;
         }
         b.style.display = 'flex';
     }
@@ -1797,7 +1944,7 @@
 
         let q = await handle.queryPermission({ mode: 'readwrite' });
         if (q !== 'granted') {
-            if (silent) { showExcelReconcileBanner(); return; }
+            if (silent) { showExcelReconcileBanner('Controlla se il file Excel sul Desktop è allineato con il programma.'); return; }
             q = await handle.requestPermission({ mode: 'readwrite' });
             if (q !== 'granted') {
                 alert('Permesso di lettura/scrittura non concesso dal browser.');
@@ -1831,19 +1978,30 @@
             }
             const locList = window.cachedLocations || [];
 
-            // v3.8.5: tutte le manutenzioni del database (collezione interventions) che non hanno ancora una riga nel foglio
-            const toAdd = computeMissingMaintenanceRows(sheetXml, sharedStrings, vehicles);
-            if (toAdd.length > 0 && !silent && !confirm(`Verranno aggiunte ${toAdd.length} righe in fondo al foglio "${handle.name}" con le manutenzioni del database che non risultano nel foglio.\n\nLe righe già presenti non vengono modificate. Procedere?`)) {
+            // v3.8.32: prima corregge le righe già presenti (date richiesta/entrata/uscita, officina) con i dati del
+            // database, poi aggiunge in fondo le manutenzioni che mancano (v3.8.5)
+            const plan = planAlignment(sheetXml, sharedStrings, vehicles);
+            const { updates, toAdd } = plan;
+
+            if (updates.length === 0 && toAdd.length === 0) {
+                if (silent) hideExcelReconcileBanner();
+                else notifyReconcile('Il foglio Excel è già allineato con il database: nessuna riga da correggere o da aggiungere.', false);
                 return;
             }
-
-            if (toAdd.length === 0) {
-                notifyReconcile(silent ? 'Excel già allineato con il database' : `Il foglio Excel contiene già tutte le manutenzioni del database.`, silent);
+            // All'avvio non scrive mai: mostra solo l'avviso, l'allineamento parte con il click e la conferma
+            if (silent) {
+                const what = [updates.length ? `${updates.length} righe da correggere` : '', toAdd.length ? `${toAdd.length} da aggiungere` : ''].filter(Boolean).join(' e ');
+                showExcelReconcileBanner(`Il file Excel sul Desktop non è allineato con il programma: ${what}.`);
                 return;
             }
+            const msg = `Allineamento del file "${handle.name}" con il programma:\n\n`
+                + (updates.length ? `• ${updates.length} righe già presenti vengono corrette (${alignmentSummary(plan)}).\n` : '')
+                + (toAdd.length ? `• ${toAdd.length} manutenzioni mancanti vengono aggiunte in fondo.\n` : '')
+                + (plan.ambiguous ? `• ${plan.ambiguous} manutenzioni hanno più righe possibili nel foglio e non vengono toccate.\n` : '')
+                + `\nDescrizioni e note scritte nel foglio restano come sono. Chiudi il file in Excel prima di procedere.\n\nProcedere?`;
+            if (!confirm(msg)) return;
 
-            // Aggiungi le righe mancanti
-            sheetXml = appendRowsToSheetXml(sheetXml, toAdd);
+            sheetXml = toAdd.length ? appendRowsToSheetXml(plan.correctedXml, toAdd) : plan.correctedXml;
             zip.file(sheetPath, sheetXml);
             const blob = await zip.generateAsync({
                 type: 'blob',
@@ -1855,9 +2013,8 @@
             await writable.write(blob);
             await writable.close();
 
-            notifyReconcile(silent
-                ? `Excel allineato con il database: aggiunte ${toAdd.length} voci mancanti`
-                : `Allineamento completato con successo!\n\nSono state aggiunte ${toAdd.length} righe con le manutenzioni mancanti nel file "${handle.name}".\n\nIl foglio sul Desktop è ora aggiornato con tutti i dati del database (incluse le modifiche fatte da casa)!`, silent);
+            hideExcelReconcileBanner();
+            notifyReconcile(`Allineamento completato!\n\nNel file "${handle.name}": ${updates.length} righe corrette, ${toAdd.length} righe aggiunte.`, false);
             if (window.renderExcelSyncPanel) await window.renderExcelSyncPanel();
         } catch (err) {
             console.error('Errore durante allineamento Excel con Database:', err);
@@ -1878,5 +2035,7 @@
 
     // v3.8.4: controllo automatico all'avvio DISATTIVATO. Il confronto tra foglio e database non riconosce
     // le righe scritte a mano nel foglio e aggiungeva in fondo molte righe doppie. Resta solo il pulsante manuale.
-    // setTimeout(() => window.excelSyncReconcileWithDatabase(true), 4000);
+    // v3.8.32: riattivato SOLO come controllo: all'avvio confronta file e database e, se serve, mostra l'avviso
+    // "Allinea ora". Non scrive mai da solo: la scrittura avviene dopo il click e la conferma con il riepilogo.
+    setTimeout(() => window.excelSyncReconcileWithDatabase(true), 5000);
 })();

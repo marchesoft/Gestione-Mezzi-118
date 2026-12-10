@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.31";
+const APP_VERSION = "3.8.32";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
