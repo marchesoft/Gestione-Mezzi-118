@@ -1,4 +1,4 @@
-const APP_VERSION = "3.8.30";
+const APP_VERSION = "3.8.31";
 let isAdmin = false;
 let cachedVehicles = null;
 let cachedLocations = null;
@@ -3719,11 +3719,17 @@ window.switchDataTable = async function (type) {
                 </div>`;
         } else if (type === 'cambiomezzo') {
             data = await store.getCambiMezzi();
+            const emptyCambiCount = isAdmin ? (await store.getEmptyCambiIds().catch(() => [])).length : 0;
             html = `
                 <div style="margin-bottom: 1rem; background: #f8fafc; padding: 1rem; border-radius: 0.75rem; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
                     <h4 style="font-size: 0.9rem;">Storico Cambi Mezzo</h4>
                     ${isAdmin ? `
                     <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        ${emptyCambiCount > 0 ? `
+                        <button class="btn btn-export" onclick="deleteEmptyCambi()" style="white-space: nowrap; background-color: #b91c1c; color: white;" title="Elimina le righe senza nessun dato (non visibili in tabella)">
+                            <i class="fa-solid fa-trash"></i> Elimina righe vuote (${emptyCambiCount})
+                        </button>
+                        ` : ''}
                         <button class="btn btn-export" onclick="exportCurrentTableToCSV()" style="white-space: nowrap;">
                             <i class="fa-solid fa-file-excel"></i> Esporta Excel
                         </button>
@@ -4407,6 +4413,22 @@ window.deleteOrphanInterventions = async function () {
         alert('Errore durante l\'eliminazione: ' + err.message);
     }
     switchDataTable('interventions');
+};
+
+// Elimina in blocco le righe di Cambi completamente vuote (v3.8.31)
+window.deleteEmptyCambi = async function () {
+    if (!isAdmin) return;
+    try {
+        const ids = await store.getEmptyCambiIds();
+        if (ids.length === 0) { alert('Nessuna riga vuota da eliminare.'); return; }
+        if (!confirm(`Eliminare definitivamente ${ids.length} righe vuote dalla tabella Cambi?\n\nSono righe senza data, turno, luogo, equipaggio e mezzi, che non compaiono in tabella. Gli altri cambi non vengono toccati.\n\nL'operazione non si può annullare.`)) return;
+        const n = await store.deleteCambiBulk(ids);
+        alert(`${n} righe vuote eliminate.`);
+    } catch (err) {
+        console.error('Errore eliminazione righe vuote Cambi:', err);
+        alert('Errore durante l\'eliminazione: ' + err.message);
+    }
+    switchDataTable('cambiomezzo');
 };
 
 window.filterInterventionTable = function (query) {

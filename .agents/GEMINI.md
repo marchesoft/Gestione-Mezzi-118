@@ -349,3 +349,6 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
 45. **Controllo tabella su "Importa Excel" (v3.8.30)**:
     - `importDataTableFromCSV` conta quante colonne del file (esclusa la colonna ID, presente in tutte) appartengono a ogni tabella. Se la tabella aperta non ne riconosce nessuna, o un'altra ne riconosce di più, l'importazione si annulla e un messaggio indica la tabella giusta. Prima il file finiva nella tabella aperta qualunque fosse: un CSV di date richiesta caricato su Cambi aveva creato 3 documenti vuoti in `cambiomezzo`.
     - Il listener realtime di `cambiomezzo` aggiorna la tabella solo se è già quella aperta (`lastDataManagerTab === 'cambiomezzo'`); prima riportava Cambi in primo piano a ogni modifica.
+46. **Elimina righe vuote in Gestione Database > Cambi (v3.8.31)**:
+    - Se in `cambiomezzo` ci sono documenti senza data, turno, luogo, equipaggio e mezzi (`store.getEmptyCambiIds`), gli amministratori vedono il pulsante rosso *Elimina righe vuote (n)*. Dopo la conferma, `deleteEmptyCambi` le cancella con `store.deleteCambiBulk` (batch da 400).
+    - Queste righe non compaiono in tabella perché `getCambiMezzi` ordina per `data`. Le 3 presenti erano nate da un CSV di Manutenzioni importato per errore su Cambi (vedi punto 45).

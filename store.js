@@ -250,6 +250,24 @@ try {
 
         // --- Cambi Mezzi ---
 
+        // Righe di Cambi completamente vuote (v3.8.31): non compaiono in tabella perché getCambiMezzi ordina per 'data'
+        async getEmptyCambiIds() {
+            const snapshot = await this.db.collection('cambiomezzo').get();
+            const fields = ['data', 'turno', 'luogo', 'equipaggio', 'dal_mezzo', 'al_mezzo'];
+            return snapshot.docs.filter(d => { const x = d.data(); return fields.every(f => !x[f]); }).map(d => d.id);
+        }
+
+        async deleteCambiBulk(ids) {
+            let done = 0;
+            for (let k = 0; k < ids.length; k += 400) {
+                const batch = this.db.batch();
+                ids.slice(k, k + 400).forEach(id => batch.delete(this.db.collection('cambiomezzo').doc(id)));
+                await batch.commit();
+                done += Math.min(400, ids.length - k);
+            }
+            return done;
+        }
+
         async getCambiMezzi() {
             try {
                 const snapshot = await this.db.collection('cambiomezzo').orderBy('data', 'desc').get();
