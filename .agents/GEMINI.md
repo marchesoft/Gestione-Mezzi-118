@@ -361,3 +361,4 @@ Questo file definisce le linee guida e lo stato di salvataggio del progetto per 
     - `computeMissingMaintenanceRows` ora legge anche la riga 2 (in alcuni file è già una riga di dati; titolo e intestazione non hanno sigle del database).
     - `window.excelSyncPreviewAlignment(arrayBuffer)` calcola l'allineamento su un file senza scrivere niente (per prove e controlli).
     - Provato su due copie del foglio: quella già corretta (7 righe da aggiornare con uscite e entrate inserite dopo nel programma) e quella con le date di richiesta vecchie (176 righe, di cui 169 date di richiesta). Dopo l'allineamento un nuovo controllo trova 0 righe da correggere.
+48. **Versione 4.0.0**: passaggio alla versione principale 4 richiesto dall'utente dopo la v3.8.32, senza cambi di funzionamento. Salvataggi locali: `_backup_v4.0.0.zip` (codice) e `_backup_database_v4.0.0.json` (dati di tutte le collezioni).
